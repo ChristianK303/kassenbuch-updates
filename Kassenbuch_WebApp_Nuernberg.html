@@ -108,6 +108,9 @@ body{font-family:Montserrat,"Segoe UI",Calibri,Arial,sans-serif;font-size:13px;c
 #entov .ezr label{display:block;margin-top:6px;cursor:pointer}
 #entov .ezr input[type=checkbox]{width:auto;padding:0;margin-right:6px;vertical-align:middle}
 #entov .ok{color:#2e7d32;font-weight:600}
+#entov .ejtl{margin-top:12px;padding:8px 12px;border:1px solid #eadde3;border-radius:8px}
+#entov .ejtl table{margin-top:6px}
+#entov .ejtl td{padding:1px 10px 1px 0}
 table.kb tr.flash td,table.kb tr.flash td input{background:#fff3b0 !important}
 table.kb input.note::placeholder{color:#b0507c;font-weight:700;opacity:1}
 table.kb input.note:-ms-input-placeholder{color:#b0507c;font-weight:700}
@@ -606,7 +609,7 @@ function renderStart(){
   h+='</tbody><tfoot><tr><td>Σ</td><td></td><td></td><td>'+fmt(tu,true)+'</td><td>'+fmt(tk,true)+'</td><td>'+tkn+'</td><td>'+fmt(tkn?tk/tkn:0,true)+'</td><td>'+fmt(tc,true)+'</td><td>'+fmt(tch,true)+'</td><td>'+fmt(ts,true)+'</td><td></td></tr></tfoot></table>';
   h+='<div style="margin-top:14px"><canvas id="cv" width="900" height="300"></canvas></div>';
   h+='<div class="hint">Firmenname: <input type="text" id="firmIn" value="'+esc(S.firma||'')+'" style="width:320px;padding:4px"> &nbsp; <button class="btn alt" id="bCsvAll">Übersicht als CSV (Excel)</button></div>';
-  h+='<div class="help"><img src="'+document.querySelector('#brand img').src+'" alt=""><b>So funktioniert’s</b><br>1. Am einfachsten: oben auf <b>„+ Neuer Eintrag“</b> – das Programm fragt Datum, Umsätze, Kunden und Kasse nacheinander ab, zählt auf Wunsch das Bargeld in der Kasse und legt den Tag an. Oder einen Monat anklicken und die Tageswerte direkt in die weißen Felder eintragen – graue Spalten rechnen automatisch.<br>'+
+  h+='<div class="help"><img src="'+document.querySelector('#brand img').src+'" alt=""><b>So funktioniert’s</b><br>1. Am einfachsten: oben auf <b>„+ Neuer Eintrag“</b> – das Programm übernimmt auf Wunsch den Tagesabschluss aus JTL-POS (PDF), fragt Datum, Umsätze, Kunden und Kasse nacheinander ab, zählt auf Wunsch das Bargeld in der Kasse und legt den Tag an. Oder einen Monat anklicken und die Tageswerte direkt in die weißen Felder eintragen – graue Spalten rechnen automatisch.<br>'+
      '2. Monat voll? Oben auf „+ Neuer Monat“ – das nächste Blatt entsteht samt Kassenübertrag. „+ Neues Jahr“ legt alle 12 Monate eines Jahres auf einmal an.<br>'+
      '2a. Alte Stände übernehmen: „Import …“ liest eine Sicherung (.json) oder ein Kassenbuch aus Excel/LibreOffice (.xlsx, .xlsm, .ods) ein – vorhandene Monate bleiben erhalten oder werden auf Wunsch überschrieben.<br>3. Neue Umsatzart? „+ Neue Kategorie“ fügt in allen Monaten eine Spalte ein.<br>'+
      '4. Auszahlungen (Entnahme, Kartenzahlung, Reklamation, Rabatt) als <b>negativen</b> Betrag eintragen.<br>'+
@@ -937,12 +940,148 @@ function entZUpd(W){
   e.innerHTML=h;
   if($('eZb'))$('eZb').onchange=function(){W.zBuch=this.checked;W.dirty=true;entLive(W,null);};
 }
+// ---- JTL-POS-Tagesabschluss (PDF) ----
+function jtlLatin(u){var s='',i,n=u.length;for(i=0;i<n;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,Math.min(n,i+8192)));return s;}
+function jtlInflate(u){
+  if(typeof DecompressionStream==='undefined')return Promise.reject(new Error('Dieser Browser kann das PDF nicht entpacken. Bitte Chrome, Edge oder das Kassenbuch-Programm verwenden.'));
+  var ds=new DecompressionStream('deflate'),w=ds.writable.getWriter();w.write(u).catch(function(){});w.close().catch(function(){});
+  return new Response(ds.readable).arrayBuffer().then(function(b){return jtlLatin(new Uint8Array(b));});
+}
+// liefert die Textzeilen des PDFs in Lesereihenfolge
+function jtlPdfLines(buf){
+  var u=new Uint8Array(buf),s=jtlLatin(u),re=/(\d+)\s+\d+\s+obj\s*<<([\s\S]*?)>>\s*stream\r?\n/g,m,jobs=[];
+  if(s.slice(0,5)!=='%PDF-')return Promise.reject(new Error('Die Datei ist kein PDF.'));
+  while((m=re.exec(s))){
+    var st=m.index+m[0].length,L=/\/Length\s+(\d+)(\s+\d+\s+R)?/.exec(m[2]),end;
+    if(L&&!L[2])end=st+(+L[1]);else{end=s.indexOf('endstream',st);while(end>st&&(s.charAt(end-1)==='\n'||s.charAt(end-1)==='\r'))end--;}
+    var raw=u.subarray(st,end);
+    jobs.push(/FlateDecode/.test(m[2])?jtlInflate(raw).catch(function(){return '';}):(/\/Filter/.test(m[2])?Promise.resolve(''):Promise.resolve(jtlLatin(raw))));
+  }
+  return Promise.all(jobs).then(function(ss){
+    var map={},two=true,lines=[],i;
+    function hx(h){return parseInt(h,16);}
+    function cp(h){var r='',k;for(k=0;k+4<=h.length;k+=4)r+=String.fromCharCode(hx(h.substr(k,4)));return r;}
+    // ToUnicode-Tabellen
+    ss.forEach(function(t){
+      if(t.indexOf('beginbfchar')<0&&t.indexOf('beginbfrange')<0)return;
+      var cs=/begincodespacerange\s*<([0-9A-Fa-f]+)>/.exec(t);if(cs)two=cs[1].length>=4;
+      t.replace(/beginbfchar([\s\S]*?)endbfchar/g,function(_,b){b.replace(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g,function(_,a,c){map[hx(a)]=cp(c);});});
+      t.replace(/beginbfrange([\s\S]*?)endbfrange/g,function(_,b){
+        b.replace(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*(<([0-9A-Fa-f]+)>|\[([^\]]*)\])/g,function(_,a,z,_3,c,arr){
+          var x=hx(a),y=hx(z),k;
+          if(c!==undefined){var base=hx(c);for(k=x;k<=y;k++)map[k]=String.fromCharCode(base+k-x);}
+          else{var it=arr.match(/<([0-9A-Fa-f]+)>/g)||[];for(k=0;k<it.length&&x+k<=y;k++)map[x+k]=cp(it[k].replace(/[<>]/g,''));}
+        });});
+    });
+    var hasMap=false;for(i in map)if(map.hasOwnProperty(i)){hasMap=true;break;}
+    function dec(h){h=h.replace(/\s/g,'');var r='',k,n=two&&hasMap?4:2,c;for(k=0;k+n<=h.length;k+=n){c=hx(h.substr(k,n));r+=map.hasOwnProperty(c)?map[c]:(hasMap?'':String.fromCharCode(c));}return r;}
+    function lit(t){return t.replace(/\\([nrtbf()\\]|[0-7]{1,3})/g,function(_,e){var o={n:'\n',r:'\r',t:'\t',b:'\b',f:'\f'};return o[e]||(/^[0-7]/.test(e)?String.fromCharCode(parseInt(e,8)):e);});}
+    // Inhalt: BT … ET mit Tm/Td und Tj/TJ
+    ss.forEach(function(t){
+      if(!/T[jJ]/.test(t)||t.indexOf('beginbfchar')>=0)return;
+      var bt=/BT([\s\S]*?)ET/g,b,y=null,lastY=null,cur=null;
+      while((b=bt.exec(t))){
+        var body=b[1],tok=/(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)\s+Tm|(-?[\d.]+)\s+(-?[\d.]+)\s+T[dD]|<([0-9A-Fa-f\s]*)>\s*Tj|\(((?:\\.|[^\\)])*)\)\s*Tj|\[([^\]]*)\]\s*TJ|T\*/g,q,txt;
+        while((q=tok.exec(body))){
+          txt=null;
+          if(q[6]!==undefined)y=+q[6];
+          else if(q[8]!==undefined)y=(y===null?0:y)+(+q[8]);
+          else if(q[9]!==undefined)txt=dec(q[9]);
+          else if(q[10]!==undefined)txt=lit(q[10]);
+          else if(q[11]!==undefined){txt='';q[11].replace(/<([0-9A-Fa-f\s]*)>|\(((?:\\.|[^\\)])*)\)|(-?[\d.]+)/g,function(_,h,l,n){if(h!==undefined)txt+=dec(h);else if(l!==undefined)txt+=lit(l);else if(+n<-200)txt+=' ';});}
+          else y=(y===null?0:y)+1;
+          if(txt===null)continue;
+          txt=txt.replace(/ /g,' ');
+          if(cur!==null&&y===lastY)cur.t+=(/\s$/.test(cur.t)?'':' ')+txt;else{cur={t:txt};lines.push(cur);lastY=y;}
+        }
+      }
+    });
+    return lines.map(function(l){return l.t.replace(/\s+$/,'');});
+  });
+}
+// Textzeilen -> Werte des Tagesabschlusses
+function jtlParse(lines){
+  var t=lines.join('\n'),r={zahl:[],warn:[]},m,i,inZ=false;
+  if(!/Tagesabschluss/.test(t)||!/Bruttogesamt/.test(t))throw new Error('Das ist kein JTL-POS-Tagesabschluss (Wörter „Tagesabschluss“/„Bruttogesamt“ nicht gefunden).');
+  function amt(x){return num(String(x).replace(/\./g,'').replace(',','.'));}
+  function val(lab){var re=new RegExp('^\\s*'+lab+'\\s+(-?[\\d.]+,\\d{2})\\s*$','m'),q=re.exec(t);return q?amt(q[q.length-1]):0;}
+  m=/Bericht-Nr\.:\s*#?\s*(\S+)/.exec(t);r.nr=m?m[1]:'?';
+  m=/Kasse:\s*(.+)/.exec(t);r.kasse=m?m[1].replace(/\s+$/,''):'';
+  m=/Datum:\s*(\d{2})\.(\d{2})\.(\d{4})\s*(\d{1,2}:\d{2})?/.exec(t);
+  var bis=/Beleg bis:\s*#\S+\s+(\d{2})\.(\d{2})\.(\d{4})/.exec(t),dd=bis||m;
+  if(!dd)throw new Error('Im Tagesabschluss wurde kein Datum gefunden.');
+  r.dt=new Date(+dd[3],+dd[2]-1,+dd[1]);r.erstellt=m?m[1]+'.'+m[2]+'.'+m[3]+(m[4]?' '+m[4]:''):'';
+  r.brutto=val('Bruttogesamt:');r.netto=val('Nettogesamt:');r.steuer=val('Steuern:');
+  r.retouren=val('\\d+\\s+Retouren');r.einlagen=val('(\\d+)\\s+Einlagen');r.entnahmen=val('(\\d+)\\s+Entnahmen');
+  r.trinkgeld=val('Trinkgeld');r.gezaehlt=val('Kassenbestand \\(gezählt\\)');r.differenz=val('Differenz');r.kbNeu=val('Kassenbestand \\(neu\\)');
+  m=/Gesamtanzahl Bons:\s*(\d+)/.exec(t);r.bons=m?+m[1]:0;
+  for(i=0;i<lines.length;i++){
+    if(/Gesamtumsatz nach Zahlungsart/.test(lines[i])){inZ=true;continue;}
+    if(!inZ||/^\s*-+\s*$/.test(lines[i]))continue;
+    m=/^\s*(.+?)\s+(-?[\d.]+,\d{2})\s*$/.exec(lines[i]);
+    if(!m)continue;
+    if(/^Gesamt$/i.test(m[1])){r.zgesamt=amt(m[2]);break;}
+    r.zahl.push({n:m[1],b:amt(m[2])});
+  }
+  r.bar=0;r.karte=0;r.rest=[];
+  r.zahl.forEach(function(z){if(/^bar$/i.test(z.n))r.bar=r2(r.bar+z.b);else if(/karte|^ec|giro|kredit|debit|visa|master|maestro|v\s*pay|amex|sumup|zvt|kontaktlos/i.test(z.n))r.karte=r2(r.karte+z.b);else r.rest.push(z);});
+  var zs=0;r.zahl.forEach(function(z){zs+=z.b;});
+  if(Math.abs(r2(zs)-r.brutto)>=0.005)r.warn.push('Summe der Zahlarten ('+eur(r2(zs))+') passt nicht zum Bruttogesamt ('+eur(r.brutto)+').');
+  r.rest.forEach(function(z){r.warn.push('Zahlart „'+z.n+'“ ('+eur(z.b)+') wird nicht automatisch übernommen – bitte selbst prüfen.');});
+  if(r.retouren)r.warn.push('Im Bericht sind Retouren ('+eur(r.retouren)+') – ggf. als „Reklamation“ eintragen.');
+  if(r.einlagen)r.warn.push('Einlagen ('+eur(r.einlagen)+') gibt es im Kassenbuch nicht als Spalte – sie stehen in der Notiz.');
+  if(r.trinkgeld)r.warn.push('Trinkgeld laut Bericht: '+eur(r.trinkgeld)+'.');
+  return r;
+}
+function jtlNote(j){
+  var a=['JTL-Tagesabschluss #'+j.nr+(j.kasse?' ('+j.kasse+')':'')+': brutto '+eur(j.brutto)+', bar '+eur(j.bar)+', Karte '+eur(j.karte)+', '+j.bons+' Bons'];
+  if(j.einlagen)a.push('Einlagen '+eur(j.einlagen));
+  if(j.rest.length)a.push(j.rest.map(function(z){return z.n+' '+eur(z.b);}).join(', '));
+  return a.join('; ');
+}
+function jtlInfo(W){
+  var j=W.jtl,h='<table>';
+  function row(a,b){h+='<tr><td>'+a+'</td><td class="r">'+b+'</td></tr>';}
+  row('Bericht','#'+esc(j.nr)+(j.kasse?' · Kasse '+esc(j.kasse):'')+(j.erstellt?' · '+esc(j.erstellt):''));
+  row('Bruttoumsatz',eur(j.brutto));row('davon bar',eur(j.bar));row('davon Karte → „Karten-zahlung“',eur(j.karte));
+  row('Bons → „Kunden-anzahl“',j.bons);if(j.entnahmen)row('Entnahmen → „Entnahme Chef“',eur(j.entnahmen));
+  h+='</table>';
+  if(j.warn.length)h+='<div class="bad">'+j.warn.map(esc).join('<br>')+'</div>';
+  if(j.ersetzt&&j.ersetzt.length)h+='<div class="sm">Ersetzt bisherige Werte: '+esc(j.ersetzt.join(', '))+'</div>';
+  return h+'<div class="ok">✔ Übernommen. Weiter mit den Umsätzen je Warengruppe.</div>';
+}
+function jtlLoad(W,f){
+  var rd=new FileReader();
+  rd.onload=function(){
+    jtlPdfLines(rd.result).then(function(lines){
+      var j=jtlParse(lines),fs=entAll(),ids={},i,set,ers=[];
+      for(i=0;i<fs.length;i++)ids[fs[i].id]=fs[i];
+      W.loaded=null;entSetDate(W,j.dt);
+      set=function(id,n,isCnt){if(!ids[id])return;var neu=isCnt?String(n):fmt(n,true),alt=W.v[id];
+        if(!n){return;}
+        if(alt&&String(alt).replace(/\s/g,'')!==''&&num(alt)!==num(neu))ers.push(entTitle(ids[id],W.k)+' '+alt);W.v[id]=neu;};
+      set('karte',j.karte,false);set('kunden',j.bons,true);set('chef',j.entnahmen,false);
+      j.ersetzt=ers;W.jtl=j;W.dirty=true;
+      var nt=jtlNote(j);if(!W.note)W.note=nt;else if(W.note.indexOf('JTL-Tagesabschluss #'+j.nr)<0)W.note+=' | '+nt;
+      entDraw(W);
+    }).catch(function(e){alert('Der Tagesabschluss konnte nicht gelesen werden:\n'+(e&&e.message?e.message:e));});
+  };
+  rd.onerror=function(){alert('Die Datei konnte nicht gelesen werden.');};
+  rd.readAsArrayBuffer(f);
+}
+// Zeile über der Live-Vorschau: wie viel vom JTL-Bruttoumsatz ist schon auf Warengruppen verteilt
+function jtlLive(W,r){
+  if(!W.jtl||!W.step)return '';
+  var off=r2(W.jtl.brutto-r.um);
+  return 'Bruttoumsatz laut JTL <b>'+eur(W.jtl.brutto)+'</b> &nbsp;·&nbsp; '+(Math.abs(off)<0.005?'<span class="ok">✔ vollständig verteilt</span>':(off>0?'noch offen <b class="bad">'+eur(off)+'</b>':'<span class="bad">'+eur(-off)+' zu viel eingetragen</span>'))+'<br>';
+}
 function entSummary(W){
   var fs=entAll(),o=entVals(W),h='<table class="et">',n=0,i,c;
   for(i=0;i<fs.length;i++){c=fs[i];if(o[c.id]===undefined)continue;n++;
     h+='<tr><td>'+esc(entTitle(c,W.k))+'</td><td class="r'+(o[c.id]<0?' neg':'')+'">'+(c.k==='cnt'?o[c.id]:eur(o[c.id]))+'</td></tr>';
     if(c.id==='ausgabe'&&W.beleg)h+='<tr><td class="sm">Beleg</td><td class="r sm">'+esc(W.beleg)+'</td></tr>';}
   if(!n)h+='<tr><td class="sm">Keine Beträge eingetragen.</td></tr>';
+  if(W.jtl){var jr=entCalc(W),jd=jr?r2(W.jtl.brutto-jr.um):0;h+='<tr><td>Bruttoumsatz laut JTL-Tagesabschluss #'+esc(W.jtl.nr)+'</td><td class="r">'+eur(W.jtl.brutto)+'<div class="'+(Math.abs(jd)<0.005?'ok':'bad')+'">'+(Math.abs(jd)<0.005?'✔ stimmt mit dem Tagesumsatz':'Tagesumsatz weicht um '+(jd>0?'':'+')+eur(-jd)+' ab')+'</div></td></tr>';}
   var z=entZ(W);if(z)h+='<tr><td>Kasse gezählt<div class="sm">'+esc(entZList(W))+'</div></td><td class="r">'+eur(z.ist)+'<div class="'+(Math.abs(z.diff)<0.005?'ok':'bad')+'">'+(Math.abs(z.diff)<0.005?'✔ stimmt':'Differenz '+(z.diff>0?'+':'')+eur(z.diff)+(W.zBuch&&entZCol()?' (gebucht)':' (nicht gebucht)'))+'</div></td></tr>';
   return h+'</table>';
 }
@@ -951,7 +1090,7 @@ function entLive(W,inf){
   if(inf&&!inf.ok){e.style.display='none';return;}
   var r=entCalc(W);if(!r){e.style.display='none';return;}
   e.style.display='';
-  e.innerHTML='Tagesumsatz <b>'+eur(r.um)+'</b> &nbsp;·&nbsp; Kassenstand vorher <b>'+eur(r.vor)+'</b> → nach diesem Tag <b class="'+(r.st<0?'neg':'')+'">'+eur(r.st)+'</b>';
+  e.innerHTML=jtlLive(W,r)+'Tagesumsatz <b>'+eur(r.um)+'</b> &nbsp;·&nbsp; Kassenstand vorher <b>'+eur(r.vor)+'</b> → nach diesem Tag <b class="'+(r.st<0?'neg':'')+'">'+eur(r.st)+'</b>';
 }
 function entryWizard(){
   if(!S)return;
@@ -971,7 +1110,11 @@ function entDraw(W){
     h+='<p>Für welchen Tag soll eingetragen werden? Vorgeschlagen ist der Tag nach dem letzten Eintrag.</p>'+
        '<p><button class="btn alt sm2" id="eMinus">◀ Tag</button> <input type="date" id="eDt" value="'+entIso(W.dt)+'"> <button class="btn alt sm2" id="ePlus">Tag ▶</button> <button class="btn alt sm2" id="eToday">Heute</button></p>'+
        (keys().length?'':'<p>Es gibt noch keinen Monat. Anfangsbestand der Kasse (€):<br><input type="text" inputmode="decimal" class="num" id="eStart" value="'+esc(W.start)+'"></p>')+
-       '<p id="eInfo"></p>';
+       '<p id="eInfo"></p>'+
+       '<div class="ejtl"><b>Tagesabschluss aus JTL-POS</b> <span class="sm">(optional)</span><br>'+
+       '<span class="sm">PDF des Tagesabschlusses wählen – Datum, Kartenzahlung, Kunden (Bons) und Entnahmen werden übernommen. Die Umsätze je Warengruppe trägst du danach selbst ein.</span><br>'+
+       '<button class="btn alt sm2" id="eJtl">📄 JTL-Tagesabschluss (PDF) wählen …</button><input type="file" id="eJtlF" accept=".pdf,application/pdf" style="display:none">'+
+       '<div id="eJtlI">'+(W.jtl?jtlInfo(W):'')+'</div></div>';
   }else if(s.g){
     fs=entFields(s.g);
     h+='<p>'+s.h+'</p><table class="et">';
@@ -1006,6 +1149,8 @@ function entDraw(W){
     upd0();
   }else entLive(W,null);
   if(s.z)entZUpd(W);
+  if($('eJtl')){$('eJtl').onclick=function(){$('eJtlF').value='';$('eJtlF').click();};
+    $('eJtlF').onchange=function(){var f=this.files&&this.files[0];if(f)jtlLoad(W,f);};}
   var ins=ov.getElementsByTagName('input');
   for(i=0;i<ins.length;i++){
     if(ins[i].getAttribute('data-e'))ins[i].oninput=function(){var id=this.getAttribute('data-e'),j;W.v[id]=this.value;W.dirty=true;
@@ -2053,7 +2198,7 @@ function doExport(o){
 // Die App prüft bei jedem Öffnen und zeigt einen Hinweis. Beim Aktualisieren wird die Kassenbuch-Datei
 // selbst ersetzt (Chrome/Edge: einmal die Datei auswählen, danach automatisch); die alte Version wird vorher gesichert.
 // Die Daten bleiben unberührt – sie liegen in der Datenbank, nicht in der HTML-Datei.
-var APP_VERSION='2026.11.29';
+var APP_VERSION='2026.12.06';
 var UPDATE_URL_STANDARD='https://christiank303.github.io/kassenbuch-updates/';          // feste Standard-Adresse (kann im Bedienfeld überschrieben werden)
 var UPD={m:null,base:'',err:'',checked:0,busy:false};
 function updUrl(){var u='';try{u=localStorage.getItem('kassenbuch.update.url')||'';}catch(e){}return u||UPDATE_URL_STANDARD;}

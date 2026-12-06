@@ -1,12 +1,12 @@
 {
- "version": "2026.11.29",
- "neu": "Neuer Schritt „Kasse zählen“ beim geführten Eintrag: Scheine und Münzen zählen, Vergleich mit dem Kassenstand, Differenz auf Wunsch buchen.",
+ "version": "2026.12.06",
+ "neu": "Tagesabschluss aus JTL-POS übernehmen: Im geführten Eintrag das PDF des Tagesabschlusses wählen – Datum, Kartenzahlung, Kunden und Entnahmen werden übernommen, beim Eintragen der Umsätze wird angezeigt, wie viel vom JTL-Umsatz noch offen ist.",
  "dateien": {
   "schwabach": "Kassenbuch_WebApp_Schwabach.html",
   "nuernberg": "Kassenbuch_WebApp_Nuernberg.html"
  },
  "sha256": {
-  "schwabach": "775d8cefc9435a88e84a8962826a6dc0b22751a410329b58f3cbcef0093b24ab",
-  "nuernberg": "483001c4ccc312e108285b8a3bdf47d2e02604cc778fff315571f256cf2ef033"
+  "schwabach": "d0ed866617cdcf5236fdf6f3766d88dd1d09e08529dc262801e178e334a3f919",
+  "nuernberg": "4d7b4cb244a90b64e006fb1e9f121889e24d429c2d80fe67349fb1e7a7821363"
  }
 }
