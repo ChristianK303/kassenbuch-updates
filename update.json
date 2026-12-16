@@ -1,12 +1,12 @@
 {
- "version": "2026.12.16",
- "neu": "Fehlerbehebungen: Beträge wie „1.500“ werden richtig als 1.500,00 gelesen, ausgeblendete Spalten zählen im Kassenstand mit, Kommentare bleiben beim Import erhalten, letzte Eingaben werden schneller gespeichert, JTL-Tagesabschluss wird bei geändertem Datum richtig übernommen.",
+ "version": "2026.12.17",
+ "neu": "Neue Spalte „Bankeinzahlung“: Geld für die Bank wird jetzt getrennt von „Entnahme Chef“ geführt. Alte Einträge lassen sich in der Übersicht mit „Bankeinzahlungen umbuchen …“ verschieben. Wichtig: Bitte zuerst alle Geräte aktualisieren und erst danach umbuchen.",
  "dateien": {
   "schwabach": "Kassenbuch_WebApp_Schwabach.html",
   "nuernberg": "Kassenbuch_WebApp_Nuernberg.html"
  },
  "sha256": {
-  "schwabach": "b5df7513d299b0457c315ce98e8431d35c8f76f32ed790c9b66494e08f10518e",
-  "nuernberg": "9a7755a9a058bce69277b71d7eb06c678f1d3d51226a09aa740a7db8d142ba81"
+  "schwabach": "2bc427f249476fa387913f06fa268f6a892d3f7edc07702924cbf0a86de9863c",
+  "nuernberg": "cc19034317f27f1c8344a552805cd034addb8b428c3d13db97ff9e3f8549260d"
  }
 }
