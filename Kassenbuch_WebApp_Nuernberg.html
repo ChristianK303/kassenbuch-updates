@@ -470,6 +470,7 @@ function num(v){
   if(typeof v==='number')return v;
   var s=String(v).replace(/\s/g,'').replace('€','');
   if(s.indexOf(',')>-1)s=s.replace(/\./g,'').replace(',','.');
+  else{var tp=/^([-+]?[1-9]\d{0,2}(?:\.\d{3})+)(\.\d{1,2})?$/.exec(s);if(tp)s=tp[1].replace(/\./g,'')+(tp[2]||'');}   // 1.500 = 1500
   var n=parseFloat(s);return isNaN(n)?0:n;
 }
 function fmt(n,z){
@@ -530,6 +531,8 @@ function calcMonth(k){
     if(cs[i].k==='in'||cs[i].k==='cnt'){var s=0;for(d=1;d<=n;d++)s+=res.rows[d].v[ci];tot[ci]=s;}
     else if(cs[i].k==='calc'||cs[i].k==='calcb'){var s2=0;for(d=1;d<=n;d++)s2+=res.rows[d][ci];tot[ci]=s2;}
   }
+  // ausgeblendete Standardspalten trotzdem summieren, sonst wird der Kassenstand ungültig
+  for(i=0;i<BASE.length;i++)if((BASE[i].k==='in'||BASE[i].k==='cnt')&&tot[BASE[i].id]===undefined){var s3=0;for(d=1;d<=n;d++)s3+=num((m.days[d]||{})[BASE[i].id]);tot[BASE[i].id]=s3;}
   tot._st=res.start+tot._um+tot.ueber+tot.chef+tot.sonstent+tot.karte;
   res.tot=tot;res.n=n;res.end=r2(tot._st);
   return res;
@@ -829,7 +832,7 @@ var ENT_GR=[
 function entPad(n){return (n<10?'0':'')+n;}
 function entIso(dt){return dt.getFullYear()+'-'+entPad(dt.getMonth()+1)+'-'+entPad(dt.getDate());}
 function entDe(dt){return WD[dt.getDay()]+', '+entPad(dt.getDate())+'.'+entPad(dt.getMonth()+1)+'.'+dt.getFullYear();}
-function entLocked(k){return typeof isLocked==='function'&&!!S.months[k]&&isLocked(k);}
+function entLocked(k){return typeof isLocked==='function'&&isLocked(k);}
 function entFields(g){var cs=cols(),a=[],i;for(i=0;i<cs.length;i++)if(cs[i].g===g&&(cs[i].k==='in'||cs[i].k==='cnt'))a.push(cs[i]);return a;}
 function entAll(){var a=[],i;for(i=0;i<ENT_GR.length;i++)a=a.concat(entFields(ENT_GR[i].g));return a;}
 function entTitle(c,k){return (c.id==='chips'&&S.months[k]&&S.months[k].hdrN)?S.months[k].hdrN:c.t;}
@@ -870,6 +873,7 @@ function entSetDate(W,dt){
       n=num(x[c.id]);if(c.neg)n=-n;W.v[c.id]=c.k==='cnt'?String(n):fmt(n,true);W.exist=true;}}
   if(m&&m.notes&&m.notes[W.d]){W.note=m.notes[W.d];W.exist=true;}
   if(m)W.beleg=cmOf(m,W.d,'ausgabe');
+  if(W.jtl)jtlApply(W);
 }
 function entBad(c,v){
   v=String(v===undefined?'':v).replace(/^\s+|\s+$/g,'');if(v==='')return false;
@@ -1012,7 +1016,7 @@ function jtlParse(lines){
   if(!dd)throw new Error('Im Tagesabschluss wurde kein Datum gefunden.');
   r.dt=new Date(+dd[3],+dd[2]-1,+dd[1]);r.erstellt=m?m[1]+'.'+m[2]+'.'+m[3]+(m[4]?' '+m[4]:''):'';
   r.brutto=val('Bruttogesamt:');r.netto=val('Nettogesamt:');r.steuer=val('Steuern:');
-  r.retouren=val('\\d+\\s+Retouren');r.einlagen=val('(\\d+)\\s+Einlagen');r.entnahmen=val('(\\d+)\\s+Entnahmen');
+  r.retouren=val('\\d+\\s+Retouren');r.einlagen=val('(\\d+)\\s+Einlagen');r.entnahmen=Math.abs(val('(\\d+)\\s+Entnahmen'));
   r.trinkgeld=val('Trinkgeld');r.gezaehlt=val('Kassenbestand \\(gezählt\\)');r.differenz=val('Differenz');r.kbNeu=val('Kassenbestand \\(neu\\)');
   m=/Gesamtanzahl Bons:\s*(\d+)/.exec(t);r.bons=m?+m[1]:0;
   for(i=0;i<lines.length;i++){
@@ -1047,22 +1051,26 @@ function jtlInfo(W){
   row('Bons → „Kunden-anzahl“',j.bons);if(j.entnahmen)row('Entnahmen → „Entnahme Chef“',eur(j.entnahmen));
   h+='</table>';
   if(j.warn.length)h+='<div class="bad">'+j.warn.map(esc).join('<br>')+'</div>';
+  if(W.dt&&entIso(W.dt)!==entIso(j.dt))h+='<div class="bad">Achtung: Der Bericht ist vom '+entDe(j.dt)+', eingetragen wird aber '+entDe(W.dt)+'.</div>';
   if(j.ersetzt&&j.ersetzt.length)h+='<div class="sm">Ersetzt bisherige Werte: '+esc(j.ersetzt.join(', '))+'</div>';
   return h+'<div class="ok">✔ Übernommen. Weiter mit den Umsätzen je Warengruppe.</div>';
+}
+// trägt die Werte des eingelesenen Berichts in den gewählten Tag ein (auch nach einem Datumswechsel)
+function jtlApply(W){
+  var j=W.jtl,fs=entAll(),ids={},i,ers=[];
+  for(i=0;i<fs.length;i++)ids[fs[i].id]=fs[i];
+  function set(id,n,isCnt){if(!ids[id]||!n)return;var neu=isCnt?String(n):fmt(n,true),alt=W.v[id];
+    if(alt&&String(alt).replace(/\s/g,'')!==''&&num(alt)!==num(neu))ers.push(entTitle(ids[id],W.k)+' '+alt);W.v[id]=neu;}
+  set('karte',j.karte,false);set('kunden',j.bons,true);set('chef',j.entnahmen,false);
+  j.ersetzt=ers;
+  var nt=jtlNote(j);if(!W.note)W.note=nt;else if(W.note.indexOf('JTL-Tagesabschluss #'+j.nr)<0)W.note+=' | '+nt;
 }
 function jtlLoad(W,f){
   var rd=new FileReader();
   rd.onload=function(){
     jtlPdfLines(rd.result).then(function(lines){
-      var j=jtlParse(lines),fs=entAll(),ids={},i,set,ers=[];
-      for(i=0;i<fs.length;i++)ids[fs[i].id]=fs[i];
-      W.loaded=null;entSetDate(W,j.dt);
-      set=function(id,n,isCnt){if(!ids[id])return;var neu=isCnt?String(n):fmt(n,true),alt=W.v[id];
-        if(!n){return;}
-        if(alt&&String(alt).replace(/\s/g,'')!==''&&num(alt)!==num(neu))ers.push(entTitle(ids[id],W.k)+' '+alt);W.v[id]=neu;};
-      set('karte',j.karte,false);set('kunden',j.bons,true);set('chef',j.entnahmen,false);
-      j.ersetzt=ers;W.jtl=j;W.dirty=true;
-      var nt=jtlNote(j);if(!W.note)W.note=nt;else if(W.note.indexOf('JTL-Tagesabschluss #'+j.nr)<0)W.note+=' | '+nt;
+      var j=jtlParse(lines);
+      W.loaded=null;W.jtl=j;W.dirty=true;entSetDate(W,j.dt);
       entDraw(W);
     }).catch(function(e){alert('Der Tagesabschluss konnte nicht gelesen werden:\n'+(e&&e.message?e.message:e));});
   };
@@ -1139,7 +1147,7 @@ function entDraw(W){
   h+='<div class="mbtn"><button class="btn alt" id="eCancel">Abbrechen</button><span>'+(W.step?'<button class="btn alt" id="eBack">◀ Zurück</button> ':'')+
      (last?'<button class="btn green" id="eOk">✔ Eintrag speichern</button>':'<button class="btn green" id="eNext">Weiter ▶</button>')+'</span></div></div>';
   ov.innerHTML=h;
-  function upd0(){inf=entInfo(W);$('eInfo').innerHTML=inf.h;entLive(W,inf);}
+  function upd0(){inf=entInfo(W);$('eInfo').innerHTML=inf.h;if(W.jtl)$('eJtlI').innerHTML=jtlInfo(W);entLive(W,inf);}
   function shift(n){var d=new Date(W.dt.getFullYear(),W.dt.getMonth(),W.dt.getDate()+n);entSetDate(W,d);$('eDt').value=entIso(d);upd0();}
   if(W.step===0){
     $('eDt').onchange=$('eDt').oninput=function(){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(this.value);if(!m){W.dt=null;inf={ok:false,h:'<span class="bad">Bitte ein gültiges Datum wählen.</span>'};$('eInfo').innerHTML=inf.h;entLive(W,inf);return;}entSetDate(W,new Date(+m[1],+m[2]-1,+m[3]));upd0();};
@@ -1595,10 +1603,13 @@ function importState(o,src){
       if(any)nm.days[d]=row;
     }
     for(d in (sm.notes||{}))if(sm.notes.hasOwnProperty(d)&&sm.notes[d])nm.notes[d]=sm.notes[d];
+    if(sm.cn){for(d in sm.cn)if(sm.cn.hasOwnProperty(d))for(id in sm.cn[d])if(sm.cn[d].hasOwnProperty(id)&&sm.cn[d][id])setCm(nm,d,idmap[id]||id,sm.cn[d][id]);}
+    else if(S.months[k]&&S.months[k].cn)nm.cn=S.months[k].cn;
     if(S.months[k])repl++;else added++;
     S.months[k]=nm;
   }
   if(!S.firma&&o.firma)S.firma=o.firma;
+  if(S.hidden){var uc=usedCols();S.hidden=S.hidden.filter(function(h){return !uc[h];});}   // Spalten mit importierten Werten wieder zeigen
   // Anfangsbestand: nur der früheste Monat hat einen, alle anderen übernehmen den Vormonat
   var ks=keys(),first=ks[0],keepOld=(first===oldFirst&&!(over&&dup.indexOf(first)>-1));
   if(keepOld)S.months[first].start=oldStart;
@@ -1835,7 +1846,7 @@ function sqlQuery(sql){ // für eigene Auswertungen (Bedienfeld)
 // ---------- Ordner-Sicherung ----------
 // ---------- Native Windows-Anwendung (.exe mit WebView2) ----------
 var NATIVE=!!(window.KB_NATIVE&&window.chrome&&window.chrome.webview);
-var NAT={last:null,err:''},BOOT_NEU=false;
+var NAT={last:null,err:'',bereit:false},BOOT_NEU=false;
 function fsOk(){return !NATIVE&&!!window.showDirectoryPicker;}
 function b64(u8){var s='',i,C=0x8000;for(i=0;i<u8.length;i+=C)s+=String.fromCharCode.apply(null,u8.subarray(i,i+C));return btoa(s);}
 function nativePost(o){try{window.chrome.webview.postMessage(o);}catch(e){}}
@@ -1852,9 +1863,10 @@ function nativeSync(){
   fetch(SHOP.datei+'.sqlite?t='+new Date().getTime(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer();}).then(function(b){
     var bytes=new Uint8Array(b),ts=0;
     try{var tmp=openDb(bytes),x=tmp.exec("SELECT wert FROM info WHERE schluessel='gespeichert_ms'");if(x.length)ts=+x[0].values[0][0]||0;tmp.close();}catch(e){ts=-1;}
+    NAT.bereit=true;
     if(ts>0&&(BOOT_NEU||ts>(S._ts||0)+1000)){replaceDb(bytes,SHOP.datei+'.sqlite');toast('Datenbank-Datei '+SHOP.datei+'.sqlite aus dem Programmordner geladen.');}
     else writeNow(false);
-  },function(){writeNow(false);});
+  },function(){NAT.bereit=true;writeNow(false);});
 }
 function fsInit(){
   snapshot();
@@ -1928,7 +1940,13 @@ function prune(sub){
   function step(){return it.next().then(function(r){if(r.done)return;if(new RegExp('^'+SHOP.datei+'_\\d{4}-\\d{2}-\\d{2}\\.sqlite$').test(r.value.name))names.push(r.value.name);return step();});}
   return step().then(function(){names.sort();var ps=[];while(names.length>FILE_KEEP)ps.push(sub.removeEntry(names.shift()));return Promise.all(ps);});
 }
-function autoSave(){clearTimeout(saveTimer);saveTimer=setTimeout(function(){writeNow(false);},2000);}
+var savePending=false;
+function autoSave(){clearTimeout(saveTimer);savePending=true;saveTimer=setTimeout(function(){writeNow(false);},NATIVE?300:2000);}
+// Offene Änderungen sofort schreiben. Die .exe ruft das beim Schließen auf und wartet auf das Speichern.
+function kbSchliessen(){if(!NATIVE||!DB_READY||!NAT.bereit)return 0;flushNow();if(!savePending)return 0;writeNow(false);return 1;}
+window.kbSchliessen=kbSchliessen;
+window.addEventListener('pagehide',kbSchliessen);
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')kbSchliessen();});
 function snapshot(){
   if(!DB_READY)return;
   var d=today();
@@ -1937,8 +1955,8 @@ function snapshot(){
   });
 }
 function writeNow(manual){
-  flushNow();snapshot();
-  if(NATIVE){if(!DB_READY)return;nativePost({typ:'db',datei:SHOP.datei,b64:b64(DB.export())});if(manual)toast('Gespeichert: '+SHOP.datei+'.sqlite im Programmordner.');return;}
+  flushNow();snapshot();clearTimeout(saveTimer);savePending=false;
+  if(NATIVE){if(!DB_READY||!NAT.bereit)return;nativePost({typ:'db',datei:SHOP.datei,b64:b64(DB.export())});if(manual)toast('Gespeichert: '+SHOP.datei+'.sqlite im Programmordner.');return;}
   if(!FS.dir||FS.perm!=='granted'){updStatus();if(manual&&FS.dir)fsResume();return;}
   if(FS.busy){autoSave();return;}
   FS.busy=true;
@@ -2198,7 +2216,7 @@ function doExport(o){
 // Die App prüft bei jedem Öffnen und zeigt einen Hinweis. Beim Aktualisieren wird die Kassenbuch-Datei
 // selbst ersetzt (Chrome/Edge: einmal die Datei auswählen, danach automatisch); die alte Version wird vorher gesichert.
 // Die Daten bleiben unberührt – sie liegen in der Datenbank, nicht in der HTML-Datei.
-var APP_VERSION='2026.12.06';
+var APP_VERSION='2026.12.16';
 var UPDATE_URL_STANDARD='https://christiank303.github.io/kassenbuch-updates/';          // feste Standard-Adresse (kann im Bedienfeld überschrieben werden)
 var UPD={m:null,base:'',err:'',checked:0,busy:false};
 function updUrl(){var u='';try{u=localStorage.getItem('kassenbuch.update.url')||'';}catch(e){}return u||UPDATE_URL_STANDARD;}

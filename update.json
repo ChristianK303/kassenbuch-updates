@@ -1,12 +1,12 @@
 {
- "version": "2026.12.06",
- "neu": "Tagesabschluss aus JTL-POS übernehmen: Im geführten Eintrag das PDF des Tagesabschlusses wählen – Datum, Kartenzahlung, Kunden und Entnahmen werden übernommen, beim Eintragen der Umsätze wird angezeigt, wie viel vom JTL-Umsatz noch offen ist.",
+ "version": "2026.12.16",
+ "neu": "Fehlerbehebungen: Beträge wie „1.500“ werden richtig als 1.500,00 gelesen, ausgeblendete Spalten zählen im Kassenstand mit, Kommentare bleiben beim Import erhalten, letzte Eingaben werden schneller gespeichert, JTL-Tagesabschluss wird bei geändertem Datum richtig übernommen.",
  "dateien": {
   "schwabach": "Kassenbuch_WebApp_Schwabach.html",
   "nuernberg": "Kassenbuch_WebApp_Nuernberg.html"
  },
  "sha256": {
-  "schwabach": "d0ed866617cdcf5236fdf6f3766d88dd1d09e08529dc262801e178e334a3f919",
-  "nuernberg": "4d7b4cb244a90b64e006fb1e9f121889e24d429c2d80fe67349fb1e7a7821363"
+  "schwabach": "b5df7513d299b0457c315ce98e8431d35c8f76f32ed790c9b66494e08f10518e",
+  "nuernberg": "9a7755a9a058bce69277b71d7eb06c678f1d3d51226a09aa740a7db8d142ba81"
  }
 }
