@@ -1,12 +1,12 @@
 {
- "version": "2026.12.17",
- "neu": "Neue Spalte „Bankeinzahlung“: Geld für die Bank wird jetzt getrennt von „Entnahme Chef“ geführt. Alte Einträge lassen sich in der Übersicht mit „Bankeinzahlungen umbuchen …“ verschieben. Wichtig: Bitte zuerst alle Geräte aktualisieren und erst danach umbuchen.",
+ "version": "2026.12.18",
+ "neu": "Eingebaute Hilfe mit Suche: oben auf „? Hilfe“ klicken oder F1 drücken. Erklärt das tägliche Eintragen, die Kassenspalten, Sichern und Umziehen und was zu tun ist, wenn etwas nicht stimmt.",
  "dateien": {
   "schwabach": "Kassenbuch_WebApp_Schwabach.html",
   "nuernberg": "Kassenbuch_WebApp_Nuernberg.html"
  },
  "sha256": {
-  "schwabach": "2bc427f249476fa387913f06fa268f6a892d3f7edc07702924cbf0a86de9863c",
-  "nuernberg": "cc19034317f27f1c8344a552805cd034addb8b428c3d13db97ff9e3f8549260d"
+  "schwabach": "ed5f2cf580762576d674b68680e8ba38a69623ccdf28fd64d4a3005c3995676a",
+  "nuernberg": "acec63793fdb38cd3516b54cf0e001f9caeee773f29475fe45f87ab1617ab565"
  }
 }

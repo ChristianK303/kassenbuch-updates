@@ -90,6 +90,24 @@ body{font-family:Montserrat,"Segoe UI",Calibri,Arial,sans-serif;font-size:13px;c
 .lockbar{background:#f1dde7;border:1px solid #b0507c;color:#6f1240;border-radius:8px;padding:8px 12px;margin:0 0 10px;font-weight:600}
 table.kb input[readonly]{color:#6f1240;background:transparent;cursor:not-allowed}
 .pill{display:inline-block;border-radius:20px;padding:2px 10px;font-weight:700;font-size:11px;color:#fff;background:#9a7486}.pill.on{background:#2e7d32}.pill.off{background:#9a7486}.pill.warn{background:#d08a1e}
+#hilfeov{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(60,10,35,.45);z-index:80;display:flex;align-items:center;justify-content:center}
+#hilfeov .mbox{background:#fff;border-top:5px solid #921a52;border-radius:12px;width:94%;max-width:720px;height:88vh;display:flex;flex-direction:column;padding:18px 22px;box-shadow:0 12px 40px rgba(0,0,0,.25);color:#2b1621;font-size:14px;box-sizing:border-box}
+#hilfeov h3{margin:0 0 10px;color:#921a52;font-size:18px}
+#hilfeov #hlS{font:inherit;font-size:15px;padding:8px 12px;border:1px solid #d9c3cf;border-radius:8px;color:#2b1621;width:100%;box-sizing:border-box}
+#hilfeov .hl{overflow-y:auto;flex:1;min-height:0;margin-top:6px;padding-right:6px;line-height:1.55}
+#hilfeov h4{margin:16px 0 4px;color:#921a52;font-size:14px}
+#hilfeov details{border-bottom:1px solid #eadde3}
+#hilfeov summary{cursor:pointer;padding:9px 4px;font-weight:600}
+#hilfeov summary:hover{background:#fbf4f7}
+#hilfeov summary:focus-visible{outline:2px solid #921a52;outline-offset:-2px}
+#hilfeov details>div{padding:0 4px 10px 20px;max-width:66ch}
+#hilfeov details p{margin:0 0 8px}
+#hilfeov ol{margin:0 0 8px;padding-left:20px}#hilfeov li{margin:3px 0}
+#hilfeov td{padding:4px 14px 4px 0;vertical-align:top}
+#hilfeov a{color:#921a52;font-weight:700}
+#hilfeov .sm{color:#7d5a6a;font-size:12px}
+#hilfeov .mbtn{display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+#entov .ehilf{float:right;margin:0}
 #updBar{position:sticky;top:0;z-index:70;background:#fff7e6;border-bottom:2px solid #d08a1e;color:#6f1240;padding:8px 22px;font-size:13px}
 #updBar .btn{margin-left:6px;padding:5px 12px}
 #fsBar{position:sticky;top:0;z-index:69;background:#f6e8ef;border-bottom:2px solid #b0507c;color:#6f1240;padding:8px 22px;font-size:13px}
@@ -218,7 +236,7 @@ canvas{background:#fff;border:1px solid #eadde3;display:block;border-radius:6px}
 #prhead{display:none}
 @media (max-width:900px){#acts{float:none;padding-top:10px}#brand .sep,#brand .app{display:none}}
 @media print{
- #top,#nav,.btn,.hint,.help,#toast{display:none!important}
+ #top,#nav,.btn,.hint,.help,#toast,#hilfeov{display:none!important}
  #prhead{display:block;margin-bottom:6mm;color:#921a52}
  #prhead img{height:18mm;vertical-align:middle;margin-right:5mm}
  #prhead span{font:700 14pt Montserrat,Arial,sans-serif;vertical-align:middle}
@@ -249,6 +267,7 @@ canvas{background:#fff;border:1px solid #eadde3;display:block;border-radius:6px}
  <button class="btn alt" id="bUndo" style="display:none" title="Stellt den Stand vor dem letzten Import wieder her">Import rückgängig</button>
  <button class="btn alt" id="bDelY" title="Löscht alle Monate eines Jahres, z. B. importierte Demo-Daten">Jahr löschen …</button>
  <button class="btn alt" id="bDb"><span class="dot off" id="dbDot"></span>Datenbank &amp; Sicherung</button>
+ <button class="btn alt" id="bHilfe" title="Anleitung öffnen (Taste F1)">? Hilfe</button>
  <input type="file" id="fDb" accept=".sqlite,.db,.sqlite3" style="display:none">
  <input type="file" id="fLoad" accept=".json,application/json" style="display:none">
  <input type="file" id="fImp" accept=".json,.xlsx,.xlsm,.xls,.ods,application/json" style="display:none">
@@ -636,13 +655,14 @@ function renderStart(){
   h+='<div class="hint">Firmenname: <input type="text" id="firmIn" value="'+esc(S.firma||'')+'" style="width:320px;padding:4px"> &nbsp; <button class="btn alt" id="bCsvAll">Übersicht als CSV (Excel)</button></div>';
   var bk=bankKand(),bo=bk.filter(function(x){return x.vor&&!x.zu;}).length;
   if(bk.length)h+='<div class="hint">'+(bo?'<b>'+bo+(bo===1?' Eintrag':' Einträge')+' unter „'+esc(colTitle('chef'))+'“ '+(bo===1?'gehört':'gehören')+' vermutlich zu „Bankeinzahlung“.</b> &nbsp; ':'')+'<button class="btn alt" id="bBank">Bankeinzahlungen umbuchen …</button></div>';
-  h+='<div class="help"><img src="'+document.querySelector('#brand img').src+'" alt=""><b>So funktioniert’s</b><br>1. Am einfachsten: oben auf <b>„+ Neuer Eintrag“</b> – das Programm übernimmt auf Wunsch den Tagesabschluss aus JTL-POS (PDF), fragt Datum, Umsätze, Kunden und Kasse nacheinander ab, zählt auf Wunsch das Bargeld in der Kasse und legt den Tag an. Oder einen Monat anklicken und die Tageswerte direkt in die weißen Felder eintragen – graue Spalten rechnen automatisch.<br>'+
+  h+='<div class="help"><img src="'+document.querySelector('#brand img').src+'" alt=""><b>So funktioniert’s</b> &nbsp; <button class="btn alt" id="bHilfe2">Ausführliche Hilfe öffnen</button><br>1. Am einfachsten: oben auf <b>„+ Neuer Eintrag“</b> – das Programm übernimmt auf Wunsch den Tagesabschluss aus JTL-POS (PDF), fragt Datum, Umsätze, Kunden und Kasse nacheinander ab, zählt auf Wunsch das Bargeld in der Kasse und legt den Tag an. Oder einen Monat anklicken und die Tageswerte direkt in die weißen Felder eintragen – graue Spalten rechnen automatisch.<br>'+
      '2. Monat voll? Oben auf „+ Neuer Monat“ – das nächste Blatt entsteht samt Kassenübertrag. „+ Neues Jahr“ legt alle 12 Monate eines Jahres auf einmal an.<br>'+
      '2a. Alte Stände übernehmen: „Import …“ liest eine Sicherung (.json) oder ein Kassenbuch aus Excel/LibreOffice (.xlsx, .xlsm, .ods) ein – vorhandene Monate bleiben erhalten oder werden auf Wunsch überschrieben.<br>3. Neue Umsatzart? „+ Neue Kategorie“ fügt in allen Monaten eine Spalte ein.<br>'+
      '4. Auszahlungen (Entnahme, Bankeinzahlung, Kartenzahlung, Reklamation, Rabatt) als <b>negativen</b> Betrag eintragen.<br>'+
      '5. Alle Daten liegen in einer <b>SQLite-Datenbank</b>, die bei jeder Änderung gespeichert wird. Unter <b>„Datenbank &amp; Sicherung“</b> einmal einen Ordner wählen (z. B. USB-Stick, Netzlaufwerk, OneDrive) – dann liegt die Datenbank dort als Datei <b>'+SHOP.datei+'.sqlite</b>, plus eine Sicherung pro Tag. Der Punkt am Knopf zeigt den Zustand: grün = Ordner aktiv, orange = pausiert, grau = Datenbank nur im Browser.</div>';
   $('main').innerHTML=h;
   $('firmIn').onchange=function(){S.firma=this.value;save();$('firm').textContent=S.firma;};
+  $('bHilfe2').onclick=function(){hilfe('start');};
   $('bCsvAll').onclick=csvAll;if($('bBank'))$('bBank').onclick=bankDialog;
   var lab=[],b=[],l=[];for(i=0;i<ks.length;i++){lab.push(label(ks[i]));b.push(R[i].tot._um);l.push(R[i].end);}
   chart($('cv'),lab,b,l,'Umsatz und Kassenstand je Monat');
@@ -1215,7 +1235,7 @@ function entryWizard(){
 function entClose(){var o=$('entov');if(o)o.parentNode.removeChild(o);}
 function entDraw(W){
   var ov=$('entov'),st=entSteps(),s=st[W.step],h='',i,c,fs=[],last=W.step===st.length-1,inf=null;
-  h+='<div class="mbox"><h3>Neuer Eintrag – '+esc(s.t)+'</h3><div class="sm">Schritt '+(W.step+1)+' von '+st.length+(W.step?' · '+entDe(W.dt):'')+'</div><div class="esteps">';
+  h+='<div class="mbox"><h3><button class="btn alt sm2 ehilf" id="eHilf">? Hilfe</button>Neuer Eintrag – '+esc(s.t)+'</h3><div class="sm">Schritt '+(W.step+1)+' von '+st.length+(W.step?' · '+entDe(W.dt):'')+'</div><div class="esteps">';
   for(i=0;i<st.length;i++)h+='<span class="'+(i<=W.step?'on':'')+'" title="'+esc(st[i].t)+'"></span>';
   h+='</div><div class="ebody">';
   if(W.step===0){
@@ -1286,6 +1306,7 @@ function entDraw(W){
   if($('eNext'))$('eNext').onclick=next;
   if($('eBack'))$('eBack').onclick=function(){W.step--;entDraw(W);};
   if($('eOk'))$('eOk').onclick=function(){entSave(W);};
+  $('eHilf').onclick=function(){hilfe('eintrag');};
   $('eCancel').onclick=function(){if(!W.dirty||confirm('Eintrag verwerfen? Die Eingaben gehen verloren.'))entClose();};
   ov.onkeydown=function(ev){
     ev=ev||window.event;
@@ -2348,7 +2369,7 @@ function doExport(o){
 // Die App prüft bei jedem Öffnen und zeigt einen Hinweis. Beim Aktualisieren wird die Kassenbuch-Datei
 // selbst ersetzt (Chrome/Edge: einmal die Datei auswählen, danach automatisch); die alte Version wird vorher gesichert.
 // Die Daten bleiben unberührt – sie liegen in der Datenbank, nicht in der HTML-Datei.
-var APP_VERSION='2026.12.17';
+var APP_VERSION='2026.12.18';
 var UPDATE_URL_STANDARD='';   // Steuer-Version: keine automatischen Updates          // feste Standard-Adresse (kann im Bedienfeld überschrieben werden)
 var UPD={m:null,base:'',err:'',checked:0,busy:false};
 function updUrl(){var u='';try{u=localStorage.getItem('kassenbuch.update.url')||'';}catch(e){}return u||UPDATE_URL_STANDARD;}
@@ -2507,6 +2528,74 @@ function updPanelBind(){
 }
 function updPanelRefresh(){if($('dbPanel'))renderPanel();}
 
+// ====================================================================
+// HILFE: Knopf „? Hilfe“ (oder F1). Themen zum Aufklappen, mit Suche.
+// nur:'n' = nur normales Kassenbuch, nur:'s' = nur Steuer-Version; ort = Thema, das passend zur Stelle zuerst aufgeht
+// ====================================================================
+var HILFE=[
+ {g:'Jeden Tag'},
+ {ort:'start',t:'Einen Tag eintragen',h:'<ol><li>Oben auf <b>„+ Neuer Eintrag“</b> klicken. Vorgeschlagen wird der Tag nach dem letzten Eintrag.</li><li>Datum prüfen. Wer will, wählt hier den Tagesabschluss aus JTL-POS als PDF.</li><li>Umsätze, Kunden und Kasse eintragen. Felder ohne Wert leer lassen, mit <b>Enter</b> geht es zum nächsten Feld.</li><li>Auf Wunsch die Kasse zählen.</li><li>Prüfen und <b>„Eintrag speichern“</b> klicken.</li></ol><p>Alle Beträge hier <b>ohne Minus</b> eintragen. Was aus der Kasse geht, zieht das Programm selbst ab.</p><p>Gibt es für den Tag schon Werte, werden sie angezeigt und können geändert werden.</p>'},
+ {ort:'monat',t:'Werte direkt im Monatsblatt ändern',h:'<p>Oben den Monat anklicken und in das weiße Feld schreiben. Graue und rosa Spalten rechnen von allein. Gespeichert wird sofort, einen Speichern-Knopf gibt es nicht.</p><p><b>Wichtig:</b> Im Monatsblatt müssen Auszahlungen mit <b>Minus</b> eingetragen werden, zum Beispiel <b>-50,00</b>. Das gilt für Entnahme, Bankeinzahlung, Kartenzahlung, Reklamation und Rabatt.</p><p>Farben: gelb = heute, rosa = Feiertag, grau = Wochenende.</p>'},
+ {ort:'eintrag',t:'Was gehört in welche Kassenspalte?',h:'<table><tr><td><b>Bankeinzahlung</b></td><td>Bargeld, das zur Bank gebracht wird</td></tr><tr><td><b>Entnahme Chef</b></td><td>nur Geld, das der Chef privat entnimmt</td></tr><tr><td><b>Sonstige Entnahme</b></td><td>anderes Geld, das aus der Kasse geht</td></tr><tr><td><b>Karten-zahlung</b></td><td>was Kunden mit Karte bezahlt haben (liegt nicht in der Kasse)</td></tr><tr><td><b>Überschuss</b></td><td>mehr Geld in der Kasse, als im Kassenbuch steht</td></tr></table><p>Die Umsätze werden immer voll eingetragen, auch wenn mit Karte bezahlt wurde. Die Kartenzahlung wird danach vom Kassenstand abgezogen.</p>'},
+ {nur:'s',t:'Zusätzliche Kassenspalten der Steuer-Version',h:'<table><tr><td><b>Einlage / Wechselgeld</b></td><td>Geld, das in die Kasse gelegt wird</td></tr><tr><td><b>Bar-Ausgabe (Beleg)</b></td><td>bar bezahlte Ausgabe, dazu Belegnummer und Zweck angeben</td></tr><tr><td><b>Kassendifferenz</b></td><td>Unterschied zwischen gezähltem Geld und Kassenbuch</td></tr></table>'},
+ {t:'Tagesabschluss aus JTL-POS übernehmen',h:'<ol><li><b>„+ Neuer Eintrag“</b> öffnen und im ersten Schritt <b>„JTL-Tagesabschluss (PDF) wählen …“</b> klicken.</li><li>Übernommen werden Datum, Kartenzahlung, Kunden (Bons) und Entnahmen.</li><li>Entnahmen landen unter „Bankeinzahlung“. War es eine Privatentnahme, das gleich in der Anzeige umstellen.</li><li>Die Umsätze je Warengruppe von Hand eintragen. Das Programm zeigt, wie viel vom JTL-Umsatz noch fehlt.</li></ol><p>Steht dort ein Hinweis in Rot, bitte lesen. Das Programm übernimmt dann etwas nicht von allein.</p>'},
+ {t:'Kasse zählen',h:'<p>Im geführten Eintrag kommt der Schritt <b>„Kasse zählen“</b>. Dort die Anzahl der Scheine und Münzen eintragen. Das Programm rechnet zusammen und vergleicht mit dem Kassenbuch.</p><p>Stimmt es nicht, zuerst prüfen: Fehlt eine Bankeinzahlung oder Kartenzahlung? Ist ein Betrag vertippt? Erst danach die Differenz buchen.</p>'},
+ {t:'Kommentar oder Notiz dazuschreiben',h:'<p><b>Kommentar zu einem Betrag:</b> Rechtsklick auf das Feld im Monatsblatt. Felder mit Kommentar haben oben rechts eine kleine Ecke. Zum Lesen die Maus darüber halten.</p><p><b>Notiz zum ganzen Tag:</b> letzte Spalte im Monatsblatt.</p>'},
+ {g:'Monate, Jahre und Spalten'},
+ {t:'Neuen Monat oder neues Jahr anlegen',h:'<p><b>„+ Neuer Monat“</b> legt das nächste Blatt an, <b>„+ Neues Jahr“</b> alle fehlenden Monate eines Jahres. Mit <b>„Monat wählen …“</b> geht jeder beliebige Monat. Der Kassenstand wird aus dem Vormonat übernommen.</p><p>„+ Neuer Eintrag“ legt fehlende Monate selbst an.</p>'},
+ {t:'Spalte hinzufügen, umbenennen oder löschen',h:'<p><b>Hinzufügen:</b> „+ Neue Kategorie“. Die Spalte erscheint in allen Monaten.</p><p><b>Umbenennen:</b> Doppelklick auf die Überschrift im Monatsblatt.</p><p><b>Löschen:</b> Maus auf die Überschrift, dann auf das ×. Das geht nur, wenn die Spalte nirgends Werte enthält.</p><p><b>Zurückholen:</b> „+ Neue Kategorie“ mit dem alten Namen der Spalte.</p>'},
+ {t:'Alte Bankeinzahlungen umbuchen',h:'<p>Früher stand das Geld für die Bank unter „Entnahme Chef“. So kommt es in die eigene Spalte:</p><ol><li>Zuerst alle Geräte auf die neue Version bringen und eine Sicherung speichern.</li><li>In der Übersicht unter der Tabelle <b>„Bankeinzahlungen umbuchen …“</b> klicken.</li><li>Echte Privatentnahmen nicht anhaken, dann <b>„Umbuchen“</b>.</li></ol><p>Der Kassenstand ändert sich dadurch nicht. Fehlt der Knopf, gibt es unter „Entnahme Chef“ keine Einträge.</p>'},
+ {g:'Daten sichern und übertragen'},
+ {t:'Wo liegen meine Daten?',h:'<p><b>Im Browser:</b> Die Daten liegen in diesem Browser auf diesem Gerät. Ein anderer Browser, ein anderes Gerät oder die im Internet geöffnete Seite haben jeweils <b>eigene</b> Daten. Deshalb immer dieselbe Datei im selben Browser öffnen.</p><p><b>Windows-Programm:</b> Die Daten liegen als Datei <b>@DATEI@.sqlite</b> im Ordner des Programms.</p><p>Werden im Browser die Websitedaten gelöscht, sind auch die Kassendaten weg. Darum regelmäßig sichern.</p>'},
+ {t:'Sicherung speichern und laden',h:'<p><b>„Sicherung speichern“</b> schreibt alles in eine Datei. Am besten auf einen USB-Stick oder das Netzlaufwerk legen.</p><p><b>„Sicherung laden“</b> ersetzt die Daten in diesem Kassenbuch durch die Datei. Vorher den jetzigen Stand sichern.</p><p><b>Automatisch sichern (Chrome und Edge):</b> unter „Datenbank &amp; Sicherung“ einmal einen Ordner wählen. Der Punkt am Knopf zeigt: grün = Ordner aktiv, orange = pausiert oder Fehler, grau = nur im Browser gespeichert.</p><p>Dort gibt es auch Tagessicherungen zum Wiederherstellen.</p>'},
+ {t:'Auf ein anderes Gerät umziehen',h:'<ol><li>Auf dem alten Gerät <b>„Sicherung speichern“</b>.</li><li>Die Datei auf das neue Gerät bringen.</li><li>Dort das Kassenbuch öffnen und <b>„Sicherung laden“</b>.</li><li>Den Kassenstand auf beiden Geräten vergleichen.</li></ol><p>Danach nur noch auf <b>einem</b> Gerät eintragen. Die Geräte gleichen sich nicht von allein ab.</p>'},
+ {t:'Altes Kassenbuch aus Excel einlesen',h:'<p>Mit <b>„Import …“</b> eine Excel-, LibreOffice- oder Sicherungsdatei wählen. Gibt es Monate schon, fragt das Programm: <b>OK</b> überschreibt sie, <b>Abbrechen</b> behält sie.</p><p>War es falsch, hilft <b>„Import rückgängig“</b>. Dabei geht aber auch verloren, was nach dem Import eingetragen wurde.</p><p>Für Excel-Dateien braucht das Programm beim ersten Mal Internet.</p>'},
+ {t:'Nach Excel ausgeben oder drucken',h:'<p><b>„Excel-Export …“</b>: Zeitraum und Inhalt wählen. Beim ersten Mal ist Internet nötig.</p><p><b>Ein Monat:</b> Monat öffnen, dann „Drucken“ oder „Dieses Blatt als CSV (Excel)“.</p>'},
+ {g:'Steuer und Prüfung',nur:'s'},
+ {nur:'s',ort:'stb',t:'Monat festschreiben',h:'<p>Ist ein Monat fertig und geprüft: Monat öffnen und <b>„Monat festschreiben“</b> klicken. Danach sind Beträge, Notizen und Kommentare gesperrt. Offene Monate davor werden mit gesperrt.</p><p><b>Wieder öffnen:</b> „Steuer &amp; Prüfung …“ → „Aufheben …“, mit Begründung. Das geht nur beim letzten gesperrten Monat und steht dauerhaft im Protokoll.</p>'},
+ {nur:'s',t:'Unterlagen für den Steuerberater',h:'<p>Unter <b>„Steuer &amp; Prüfung …“</b> gibt es das <b>Steuerberater-Paket</b> (Excel) und die <b>DATEV-Buchungsliste</b> (CSV).</p><p>Steuersätze und Kontonummern sind Vorschläge. Bitte einmal mit dem Steuerberater abstimmen.</p>'},
+ {nur:'s',t:'Änderungsprotokoll',h:'<p>Jede Eingabe und Änderung wird mit Zeitpunkt festgehalten. Das Protokoll steht unter „Steuer &amp; Prüfung …“. Es bleibt auch erhalten, wenn ein älterer Stand geladen wird.</p>'},
+ {g:'Wenn etwas nicht stimmt'},
+ {t:'Der Kassenstand stimmt nicht',h:'<ol><li>Wurde eine Auszahlung im Monatsblatt <b>ohne Minus</b> eingetragen? Dann wird sie dazugezählt. Negative Beträge sind rot.</li><li>Fehlt eine Bankeinzahlung oder Kartenzahlung?</li><li>Stimmt der <b>Übertrag</b> aus dem Vormonat? Beim ersten Monat den Anfangsbestand prüfen.</li><li>Laufen alle Geräte mit derselben Version? Sie steht oben im Kassenbuch. Ältere Versionen kennen die Spalte „Bankeinzahlung“ nicht.</li></ol>'},
+ {t:'Meine Einträge sind weg',h:'<p>Nichts Neues eintragen. Meist ist nur eine andere Datei oder ein anderer Browser offen.</p><ol><li>Das Kassenbuch so öffnen wie sonst: gleiche Datei, gleicher Browser.</li><li>Fehlen die Daten weiter: „Datenbank &amp; Sicherung“ öffnen und eine Tagessicherung wiederherstellen.</li><li>Sonst „Sicherung laden“ mit der letzten gespeicherten Datei.</li></ol>'},
+ {nur:'n',t:'Neue Version installieren',h:'<p>Gibt es eine neue Version, erscheint oben ein gelber Hinweis. Auf <b>„Jetzt aktualisieren“</b> klicken. Im Browser beim ersten Mal die gerade geöffnete Kassenbuch-Datei auswählen und „Ersetzen“ bestätigen.</p><p>Die Daten bleiben erhalten. Eine Sicherung vorher schadet trotzdem nicht. Selbst nachsehen: „Datenbank &amp; Sicherung“ → „Updates“.</p>'},
+ {nur:'s',t:'Neue Version installieren',h:'<p>Die Steuer-Version aktualisiert sich nicht von allein.</p><ol><li>„Sicherung speichern“.</li><li>Die neue Datei von der <a href="https://christiank303.github.io/kassenbuch-updates/" target="_blank" rel="noopener">Update-Seite</a> laden.</li><li>Die alte Datei am selben Ort und mit demselben Namen ersetzen.</li><li>Öffnen und den Kassenstand vergleichen.</li></ol>'}
+];
+function hilfeNorm(s){return String(s).replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/-/g,'').replace(/\s+/g,' ');}
+function hilfeZu(){var o=$('hilfeov');if(!o)return;o.parentNode.removeChild(o);var f=hilfeZu.f;hilfeZu.f=null;if(f&&document.body.contains(f))try{f.focus();}catch(e){}}
+function hilfe(ort){
+  if($('hilfeov'))return;
+  hilfeZu.f=document.activeElement;
+  var art=typeof stbPanel==='function'?'s':'n',i,x,h,n=0;
+  h='<div class="mbox" role="dialog" aria-modal="true" aria-labelledby="hlT"><h3 id="hlT">Hilfe zum Kassenbuch</h3><input type="text" id="hlS" placeholder="Suchen, z. B. Bank, Kommentar, Sicherung" aria-label="Hilfe durchsuchen" autocomplete="off"><div class="hl">';
+  for(i=0;i<HILFE.length;i++){x=HILFE[i];if(x.nur&&x.nur!==art)continue;
+    if(x.g)h+='<h4>'+x.g+'</h4>';
+    else h+='<details data-h="'+i+'"'+(ort&&x.ort===ort?' open':'')+'><summary>'+x.t+'</summary><div>'+x.h.replace('@DATEI@',esc(SHOP.datei))+'</div></details>';}
+  h+='<p id="hlN" style="display:none">Dazu steht nichts in der Hilfe. Versuche ein anderes Wort.</p></div><div class="mbtn"><span class="sm">Version '+esc(APP_VERSION)+'</span><button class="btn green" id="hlC">Schließen</button></div></div>';
+  var ov=document.createElement('div');ov.id='hilfeov';ov.innerHTML=h;document.body.appendChild(ov);
+  var ds=ov.getElementsByTagName('details'),hs=ov.getElementsByTagName('h4');
+  $('hlS').oninput=function(){
+    var w=hilfeNorm(this.value).split(' ').filter(function(q){return q;}),j,k,t,ok,z=0,el,an;
+    for(j=0;j<ds.length;j++){x=HILFE[+ds[j].getAttribute('data-h')];t=hilfeNorm(x.t+' '+x.h);ok=true;
+      for(k=0;k<w.length;k++)if(t.indexOf(w[k])<0)ok=false;
+      ds[j].style.display=ok?'':'none';if(ok)z++;ds[j].open=false;}
+    if(w.length&&z<=2)for(j=0;j<ds.length;j++)if(ds[j].style.display==='')ds[j].open=true;
+    for(j=0;j<hs.length;j++){an=false;for(el=hs[j].nextSibling;el&&el.tagName==='DETAILS';el=el.nextSibling)if(el.style.display==='')an=true;hs[j].style.display=an?'':'none';}
+    $('hlN').style.display=z?'none':'';
+  };
+  $('hlC').onclick=hilfeZu;
+  ov.onclick=function(e){if(e.target===ov)hilfeZu();};
+  ov.onkeydown=function(e){
+    if(e.key==='Escape'){e.stopPropagation();hilfeZu();return;}
+    if(e.key!=='Tab')return;   // Tastatur bleibt im Hilfe-Fenster
+    var a=[].filter.call(ov.querySelectorAll('input,summary,a[href],button'),function(q){return q.offsetParent!==null;});
+    if(e.shiftKey&&document.activeElement===a[0]){e.preventDefault();a[a.length-1].focus();}
+    else if(!e.shiftKey&&document.activeElement===a[a.length-1]){e.preventDefault();a[0].focus();}
+  };
+  var of=ov.querySelector('details[open]');if(of)try{of.scrollIntoView({block:'nearest'});}catch(e){}
+  $('hlS').focus();
+}
+function hilfeOrt(){return $('entov')?'eintrag':$('stbPanel')?'stb':cur==='start'?'start':'monat';}
 // ====================================================================
 // STEUER-VERSION: Steuersätze, Kassenbewegungen mit Beleg, Festschreibung,
 // Änderungsprotokoll, Zählprotokoll, Export für den Steuerberater
@@ -2765,6 +2854,8 @@ function csvAll(){
 // ---------- Start ----------
 $('bXls').onclick=function(){expDialog(false);};
 $('bStb').onclick=stbPanel;
+$('bHilfe').onclick=function(){hilfe(hilfeOrt());};
+document.addEventListener('keydown',function(e){if(e.key==='F1'){e.preventDefault();hilfe(hilfeOrt());}});
 $('bEntry').onclick=function(){entryWizard();};$('bNew').onclick=newMonth;$('bPick').onclick=pickMonth;$('bCat').onclick=newCat;$('bSave').onclick=backup;
 $('bLoad').onclick=function(){$('fLoad').click();};
 $('fLoad').onchange=function(){if(this.files&&this.files[0])restore(this.files[0]);this.value='';};
