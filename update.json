@@ -1,6 +1,6 @@
 {
- "version": "2026.12.19",
- "neu": "Updates werden jetzt automatisch installiert: beim Öffnen oder in einer Arbeitspause, auch in der Steuer-Version. Abschaltbar unter „Datenbank & Sicherung“ → „Updates“.",
+ "version": "2026.12.21",
+ "neu": "Sichtbare Dialoge zum Anlegen leerer Monate und Jahre sowie zum Löschen eines Jahres; Änderungen werden sofort gespeichert",
  "dateien": {
   "schwabach": "Kassenbuch_WebApp_Schwabach.html",
   "nuernberg": "Kassenbuch_WebApp_Nuernberg.html",
@@ -8,9 +8,9 @@
   "nuernberg-stb": "Kassenbuch_WebApp_Nuernberg_Steuer.html"
  },
  "sha256": {
-  "schwabach": "bff95125fd33be96ea3cc834c5aa0ae6726af1a092c3813b5628f2912bdce194",
-  "nuernberg": "a98814f4f6db97f7d1da8a73aff4ae3a9f5df4d6115533c195ca7bc0a238c92a",
-  "schwabach-stb": "ca6a11003fa09217177416482c879cf83d3270add2ee9b0762d9b29a674f06da",
-  "nuernberg-stb": "ac0418ab4e60b563eff301df34feda224ac16b3d2bf942f4dfd84e1d020efee0"
+  "schwabach": "22dfa5bcd05a16f8a48534705cd9bf098a1af128a993c23eb66e6e7b1203975d",
+  "nuernberg": "35033d50aee9ab99409a27c43b6a7cb1e380526d45d10af864c11ad8c2568c4b",
+  "schwabach-stb": "7bc42c26a8e5aa35e707ce7b5f930b44721ecf9afdc357c3625b95300a6ef91a",
+  "nuernberg-stb": "bb0331ee0f2955c3eccf5d4166e9047a512b799354465bd10ef16bf05f4b95be"
  }
 }
