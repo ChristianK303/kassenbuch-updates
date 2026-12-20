@@ -1,6 +1,6 @@
 {
- "version": "2026.12.21",
- "neu": "Sichtbare Dialoge zum Anlegen leerer Monate und Jahre sowie zum Löschen eines Jahres; Änderungen werden sofort gespeichert",
+ "version": "2026.12.22",
+ "neu": "Automatische Updates der Steuer-Versionen im Browser und der EXE-Programme; EXEs werden mit SHA-256 geprüft, nach dem Speichern ersetzt und neu gestartet",
  "dateien": {
   "schwabach": "Kassenbuch_WebApp_Schwabach.html",
   "nuernberg": "Kassenbuch_WebApp_Nuernberg.html",
@@ -8,9 +8,21 @@
   "nuernberg-stb": "Kassenbuch_WebApp_Nuernberg_Steuer.html"
  },
  "sha256": {
-  "schwabach": "22dfa5bcd05a16f8a48534705cd9bf098a1af128a993c23eb66e6e7b1203975d",
-  "nuernberg": "35033d50aee9ab99409a27c43b6a7cb1e380526d45d10af864c11ad8c2568c4b",
-  "schwabach-stb": "7bc42c26a8e5aa35e707ce7b5f930b44721ecf9afdc357c3625b95300a6ef91a",
-  "nuernberg-stb": "bb0331ee0f2955c3eccf5d4166e9047a512b799354465bd10ef16bf05f4b95be"
+  "schwabach": "90a3beb870eb6a5a2ade54dddafd47ba119a630d382bd1794b73bc5d6e994b24",
+  "nuernberg": "69b1b832618f1d4e1d06410b875af0fb732768129ef39e5e944da6a66c135816",
+  "schwabach-stb": "781fac170a2dc9f9714316c61a815ded749a1219b393c81f199a72c031093f9a",
+  "nuernberg-stb": "4780f084d248a3d4db30659d06e5c6ce27d85422b63ee009cbc252c5fdc6d83a"
+ },
+ "programme_dateien": {
+  "schwabach": "programme/Kassenbuch-Schwabach.exe",
+  "nuernberg": "programme/Kassenbuch-Nürnberg.exe",
+  "schwabach-stb": "programme/Kassenbuch-Schwabach-Steuer.exe",
+  "nuernberg-stb": "programme/Kassenbuch-Nürnberg-Steuer.exe"
+ },
+ "programme_sha256": {
+  "schwabach": "681e63f9bf1609cb22b3b5fd31ecb062b3c3d1c1e0b1819862120ed5f0ee82b6",
+  "nuernberg": "82f469448209784e08958f87e3b089494b151f573e0182073971aa799997d779",
+  "schwabach-stb": "a5c023e7dd23240f6b667ff76d1466db69aa4586930b7123c03517855b0841e2",
+  "nuernberg-stb": "3e674113ff721222b7d67eaf14084b6b1102613ea3e11662e2f85940d5bef690"
  }
 }

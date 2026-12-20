@@ -2024,6 +2024,7 @@ function sqlQuery(sql){ // für eigene Auswertungen (Bedienfeld)
 // ---------- Ordner-Sicherung ----------
 // ---------- Native Windows-Anwendung (.exe mit WebView2) ----------
 var NATIVE=!!(window.KB_NATIVE&&window.chrome&&window.chrome.webview);
+function nativeExeVer(){return NATIVE?String(window.KB_NATIVE.exeVersion||'0'):'';}
 var NAT={last:null,err:'',bereit:false,external:false,warned:false},BOOT_NEU=false;
 function fsOk(){return !NATIVE&&!!window.showDirectoryPicker;}
 function b64(u8){var s='',i,C=0x8000;for(i=0;i<u8.length;i+=C)s+=String.fromCharCode.apply(null,u8.subarray(i,i+C));return btoa(s);}
@@ -2033,6 +2034,8 @@ if(NATIVE)window.chrome.webview.addEventListener('message',function(ev){
   if(m.typ==='db-ok'){NAT.last=new Date();NAT.err='';updStatus();}
   else if(m.typ==='db-conflict'){NAT.external=true;NAT.err='Die Datenbank wurde auf einem anderen Gerät geändert. Speichern ist pausiert.';updStatus();if(!NAT.warned){NAT.warned=true;alert('Die Kassenbuch-Datei wurde auf einem anderen Gerät geändert.\n\nIhre bisherigen Eingaben sind noch im Programm. Bitte unter „Datenbank & Sicherung“ zuerst „SQLite-Datei herunterladen“ wählen. Danach schließen und das Kassenbuch neu öffnen, um den gemeinsamen Stand zu laden.');}}
   else if(m.typ==='update-ok')toast('Update auf Version '+m.version+' installiert – das Kassenbuch wird neu geladen …');
+  else if(m.typ==='exe-update-ready'){toast('Programmupdate wird installiert. Das Programm startet gleich neu.');}
+  else if(m.typ==='exe-update-fehler'){UPD.busy=false;autoSet('exeversuch','');UPD.err='Programmupdate nicht möglich: '+m.text;updPanelRefresh();toast('Programmupdate nicht möglich. Bitte Internetverbindung und Schreibrechte prüfen.');}
   else if(m.typ==='speichern-ok')toast('Gespeichert: '+m.pfad);
   else if(m.typ==='update-fehler'&&UPD.auto){UPD.err='Automatisches Update nicht möglich: '+m.text;if(UPD.m)showUpdBanner(UPD.m);updPanelRefresh();}
   else if(m.typ==='restore-ok'){autoSet('gesperrt',APP_VERSION);toast('Version '+m.version+' wiederhergestellt – das Kassenbuch wird neu geladen …');}
@@ -2418,7 +2421,7 @@ function doExport(o){
 // Die App prüft bei jedem Öffnen und installiert von allein (siehe AUTO), sonst zeigt sie einen Hinweis. Beim Aktualisieren wird die Kassenbuch-Datei
 // selbst ersetzt (Chrome/Edge: einmal die Datei auswählen, danach automatisch); die alte Version wird vorher gesichert.
 // Die Daten bleiben unberührt – sie liegen in der Datenbank, nicht in der HTML-Datei.
-var APP_VERSION='2026.12.21';
+var APP_VERSION='2026.12.22';
 var UPDATE_URL_STANDARD='https://christiank303.github.io/kassenbuch-updates/';          // feste Standard-Adresse (kann im Bedienfeld überschrieben werden)
 var UPD={m:null,base:'',err:'',checked:0,busy:false};
 function updUrl(){var u='';try{u=localStorage.getItem('kassenbuch.update.url')||'';}catch(e){}return u||UPDATE_URL_STANDARD;}
@@ -2479,10 +2482,19 @@ function autoDatei(){
     return FS.dir.getFileHandle(currentFileName()).then(passt);
   }).then(null,function(){return null;});
 }
+function autoExeUpdate(m){
+  if(!NATIVE||!autoAn()||!m.programme_dateien||!m.programme_sha256||!m.programme_dateien[SHOP.id]||!m.programme_sha256[SHOP.id]||vcmp(m.version,nativeExeVer())<=0||!autoFrei())return false;
+  var tried=autoGet('exeversuch');if(tried===m.version+'|'+today())return false;
+  var rel=m.programme_dateien[SHOP.id],url=/^https:\/\//i.test(rel)?rel:UPD.base+encodeURI(rel);
+  if(!/^https:\/\//i.test(url))return false;
+  if(!autoSet('exeversuch',m.version+'|'+today()))return false;
+  UPD.busy=true;nativePost({typ:'exe-update',version:m.version,url:url,sha256:m.programme_sha256[SHOP.id]});return true;
+}
 function autoUpdate(){
-  var m=UPD.m;
-  if(!m||!m.version||vcmp(m.version,APP_VERSION)<=0||!autoErlaubt(m)||!autoFrei())return Promise.resolve(false);
-  return autoDatei().then(function(h){if(!h||!autoFrei())return false;return doUpdate(m,h);});
+  var m=UPD.m,htmlNew=!!(m&&m.version&&vcmp(m.version,APP_VERSION)>0);
+  if(!m||!m.version||!autoAn()||!autoFrei())return Promise.resolve(false);
+  if(htmlNew){if(!autoErlaubt(m))return Promise.resolve(false);return autoDatei().then(function(h){if(!h||!autoFrei())return false;return doUpdate(m,h);});}
+  return Promise.resolve(autoExeUpdate(m));
 }
 // Nach dem Neustart einmal sagen, was passiert ist
 function autoMelden(){
@@ -2660,7 +2672,7 @@ var HILFE=[
  {g:'Wenn etwas nicht stimmt'},
  {t:'Der Kassenstand stimmt nicht',h:'<ol><li>Wurde eine Auszahlung im Monatsblatt <b>ohne Minus</b> eingetragen? Dann wird sie dazugezählt. Negative Beträge sind rot.</li><li>Fehlt eine Bankeinzahlung oder Kartenzahlung?</li><li>Stimmt der <b>Übertrag</b> aus dem Vormonat? Beim ersten Monat den Anfangsbestand prüfen.</li><li>Laufen alle Geräte mit derselben Version? Sie steht oben im Kassenbuch. Ältere Versionen kennen die Spalte „Bankeinzahlung“ nicht.</li></ol>'},
  {t:'Meine Einträge sind weg',h:'<p>Nichts Neues eintragen. Meist ist nur eine andere Datei oder ein anderer Browser offen.</p><ol><li>Das Kassenbuch so öffnen wie sonst: gleiche Datei, gleicher Browser.</li><li>Fehlen die Daten weiter: „Datenbank &amp; Sicherung“ öffnen und eine Tagessicherung wiederherstellen.</li><li>Sonst „Sicherung laden“ mit der letzten gespeicherten Datei.</li></ol>'},
- {t:'Neue Version installieren',h:'<p><b>Windows-Programm:</b> Neue Versionen werden von allein installiert, beim Öffnen oder in einer Arbeitspause. Danach steht oben, was neu ist. Die Daten bleiben erhalten.</p><p><b>Im Browser (Chrome und Edge):</b> Beim ersten Mal oben auf <b>„Jetzt aktualisieren“</b> klicken, die gerade geöffnete Kassenbuch-Datei auswählen und „Ersetzen“ bestätigen. Fragt der Browser nach dem Zugriff, möglichst <b>dauerhaft</b> erlauben, dann klappt es künftig ohne Klick. Sonst erscheint wieder der gelbe Hinweis.</p><p><b>Andere Browser:</b> Die neue Datei wird heruntergeladen und muss die alte von Hand ersetzen.</p><p>Ausschalten, selbst nachsehen oder zur vorigen Version zurück: „Datenbank &amp; Sicherung“ → „Updates“.</p>'}
+ {t:'Neue Version installieren',h:'<p><b>Windows-Programm:</b> Ab Version 2026.12.22 werden neue Programmdateien von allein installiert, beim Öffnen oder in einer Arbeitspause. Das Programm speichert die Daten, startet neu und zeigt danach, was neu ist. Die Version 2026.12.22 musst du einmal von der Update-Seite laden und die bisherige EXE im selben Ordner ersetzen.</p><p><b>Im Browser (Chrome und Edge):</b> Beim ersten Mal oben auf <b>„Jetzt aktualisieren“</b> klicken, die gerade geöffnete Kassenbuch-Datei auswählen und „Ersetzen“ bestätigen. Fragt der Browser nach dem Zugriff, möglichst <b>dauerhaft</b> erlauben, dann klappt es künftig ohne Klick. Sonst erscheint wieder der gelbe Hinweis.</p><p><b>Andere Browser:</b> Die neue Datei wird heruntergeladen und muss die alte von Hand ersetzen.</p><p>Ausschalten, selbst nachsehen oder zur vorigen Version zurück: „Datenbank &amp; Sicherung“ → „Updates“.</p>'}
 ];
 function hilfeNorm(s){return String(s).replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/-/g,'').replace(/\s+/g,' ');}
 function hilfeZu(){var o=$('hilfeov');if(!o)return;o.parentNode.removeChild(o);var f=hilfeZu.f;hilfeZu.f=null;if(f&&document.body.contains(f))try{f.focus();}catch(e){}}
