@@ -1972,7 +1972,7 @@ if(NATIVE)window.chrome.webview.addEventListener('message',function(ev){
   else if(m.typ==='db-conflict'){NAT.external=true;NAT.err='Die Datenbank wurde auf einem anderen Gerät geändert. Speichern ist pausiert.';updStatus();if(!NAT.warned){NAT.warned=true;alert('Die Kassenbuch-Datei wurde auf einem anderen Gerät geändert.\n\nIhre bisherigen Eingaben sind noch im Programm. Bitte unter „Datenbank & Sicherung“ zuerst „SQLite-Datei herunterladen“ wählen. Danach schließen und das Kassenbuch neu öffnen, um den gemeinsamen Stand zu laden.');}}
   else if(m.typ==='update-ok')toast('Update auf Version '+m.version+' installiert – das Kassenbuch wird neu geladen …');
   else if(m.typ==='exe-update-ready'){toast('Programmupdate wird installiert. Das Programm startet gleich neu.');}
-  else if(m.typ==='exe-update-fehler'){UPD.busy=false;autoSet('exeversuch','');UPD.err='Programmupdate nicht möglich: '+m.text;updPanelRefresh();toast('Programmupdate nicht möglich. Bitte Internetverbindung und Schreibrechte prüfen.');}
+  else if(m.typ==='exe-update-fehler'){UPD.busy=false;if(UPD.m)autoSet('exeversuch',UPD.m.version+'|'+today());UPD.err='Programmupdate nicht möglich: '+m.text;updPanelRefresh();toast('Programmupdate nicht möglich. Bitte Internetverbindung und Schreibrechte prüfen.');}
   else if(m.typ==='speichern-ok')toast('Gespeichert: '+m.pfad);
   else if(m.typ==='update-fehler'&&UPD.auto){UPD.err='Automatisches Update nicht möglich: '+m.text;if(UPD.m)showUpdBanner(UPD.m);updPanelRefresh();}
   else if(m.typ==='restore-ok'){autoSet('gesperrt',APP_VERSION);toast('Version '+m.version+' wiederhergestellt – das Kassenbuch wird neu geladen …');}
@@ -2356,7 +2356,7 @@ function doExport(o){
 // Die App prüft bei jedem Öffnen und installiert von allein (siehe AUTO), sonst zeigt sie einen Hinweis. Beim Aktualisieren wird die Kassenbuch-Datei
 // selbst ersetzt (Chrome/Edge: einmal die Datei auswählen, danach automatisch); die alte Version wird vorher gesichert.
 // Die Daten bleiben unberührt – sie liegen in der Datenbank, nicht in der HTML-Datei.
-var APP_VERSION='2026.12.22';
+var APP_VERSION='2026.12.23';
 var UPDATE_URL_STANDARD='https://christiank303.github.io/kassenbuch-updates/';          // feste Standard-Adresse (kann im Bedienfeld überschrieben werden)
 var UPD={m:null,base:'',err:'',checked:0,busy:false};
 function updUrl(){var u='';try{u=localStorage.getItem('kassenbuch.update.url')||'';}catch(e){}return u||UPDATE_URL_STANDARD;}
@@ -2381,7 +2381,8 @@ function checkUpdate(manual){
     UPD.m=m;UPD.base=mu.base;UPD.err='';UPD.checked=new Date().getTime();
     try{localStorage.setItem('kassenbuch.update.checked',String(UPD.checked));}catch(e){}
     if(!m||!m.version||!m.dateien||!m.dateien[SHOP.id])throw new Error('In update.json fehlt eine Version für „'+SHOP.id+'“.');
-    if(vcmp(m.version,APP_VERSION)>0)(manual?Promise.resolve(false):autoUpdate()).then(function(ok){if(!ok)showUpdBanner(m);});
+    var webNew=vcmp(m.version,APP_VERSION)>0,exeNew=NATIVE&&m.programme_dateien&&m.programme_sha256&&m.programme_dateien[SHOP.id]&&vcmp(m.version,nativeExeVer())>0;
+    if(webNew||exeNew)(manual?Promise.resolve(false):autoUpdate()).then(function(ok){if(!ok)showUpdBanner(m);});
     else if(manual)toast('Das Kassenbuch ist aktuell (Version '+APP_VERSION+').');
     updPanelRefresh();
   }).catch(function(e){
@@ -2394,18 +2395,18 @@ function checkUpdate(manual){
 // Nur beim Öffnen (noch nichts angeklickt) oder nach 5 Minuten Pause, nie bei offenem Fenster oder halber Eingabe.
 // Nur mit passender Prüfsumme; je Version höchstens ein Versuch am Tag, danach bleibt der Hinweis mit Knopf.
 // Browser: nur wenn der Zugriff auf die Kassenbuch-Datei (oder den gewählten Ordner, in dem sie liegt) schon erlaubt ist.
-var AUTO={pause:300000,letzte:0};
+var AUTO={pause:300000,letzte:new Date().getTime()};
 ['pointerdown','keydown','input','wheel'].forEach(function(t){document.addEventListener(t,function(){AUTO.letzte=new Date().getTime();},{capture:true,passive:true});});
 function autoGet(n){try{return localStorage.getItem('kassenbuch.update.'+SHOP.id+'.'+n)||'';}catch(e){return '';}}
 function autoSet(n,v){try{var k='kassenbuch.update.'+SHOP.id+'.'+n;if(v)localStorage.setItem(k,v);else localStorage.removeItem(k);return true;}catch(e){return false;}}
 function autoAn(){return autoGet('auto')!=='aus';}
-function autoFrei(){
+function updateReady(){
   if(UPD.busy||!DB_READY||mem||FS.busy||savePending||(NATIVE&&!NAT.bereit))return false;
   if($('entov')||$('mapov')||$('dbPanel')||$('stbPanel')||$('hilfeov'))return false;
   var a=document.activeElement;
-  if(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.value!==a.defaultValue)return false;
-  return !AUTO.letzte||new Date().getTime()-AUTO.letzte>=AUTO.pause;
+  return !(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.value!==a.defaultValue);
 }
+function autoFrei(){return updateReady()&&!document.hidden&&!!AUTO.letzte&&new Date().getTime()-AUTO.letzte>=AUTO.pause;}
 function autoErlaubt(m){return autoAn()&&autoGet('gesperrt')!==m.version&&autoGet('versuch')!==m.version+'|'+today()&&!!(m.sha256&&m.sha256[SHOP.id]);}
 // Datei, die ohne Rückfrage ersetzt werden darf (exe: true), sonst null
 function autoDatei(){
@@ -2417,39 +2418,42 @@ function autoDatei(){
     return FS.dir.getFileHandle(currentFileName()).then(passt);
   }).then(null,function(){return null;});
 }
-function autoExeUpdate(m){
-  if(!NATIVE||!autoAn()||!m.programme_dateien||!m.programme_sha256||!m.programme_dateien[SHOP.id]||!m.programme_sha256[SHOP.id]||vcmp(m.version,nativeExeVer())<=0||!autoFrei())return false;
-  var tried=autoGet('exeversuch');if(tried===m.version+'|'+today())return false;
+function autoExeUpdate(m,manual){
+  if(!NATIVE||(!manual&&!autoAn())||!m.programme_dateien||!m.programme_sha256||!m.programme_dateien[SHOP.id]||!m.programme_sha256[SHOP.id]||vcmp(m.version,nativeExeVer())<=0||!(manual?updateReady():autoFrei()))return false;
+  var tried=autoGet('exeversuch');if(!manual&&tried===m.version+'|'+today())return false;
   var rel=m.programme_dateien[SHOP.id],url=/^https:\/\//i.test(rel)?rel:UPD.base+encodeURI(rel);
   if(!/^https:\/\//i.test(url))return false;
   if(!autoSet('exeversuch',m.version+'|'+today()))return false;
   UPD.busy=true;nativePost({typ:'exe-update',version:m.version,url:url,sha256:m.programme_sha256[SHOP.id]});return true;
 }
 function autoUpdate(){
-  var m=UPD.m,htmlNew=!!(m&&m.version&&vcmp(m.version,APP_VERSION)>0);
+  var m=UPD.m,htmlNew=!!(m&&m.version&&vcmp(m.version,APP_VERSION)>0),exeNew=!!(NATIVE&&m&&m.version&&vcmp(m.version,nativeExeVer())>0);
   if(!m||!m.version||!autoAn()||!autoFrei())return Promise.resolve(false);
+  if(exeNew)return Promise.resolve(autoExeUpdate(m,false));
   if(htmlNew){if(!autoErlaubt(m))return Promise.resolve(false);return autoDatei().then(function(h){if(!h||!autoFrei())return false;return doUpdate(m,h);});}
-  return Promise.resolve(autoExeUpdate(m));
+  return Promise.resolve(false);
 }
 // Nach dem Neustart einmal sagen, was passiert ist
 function autoMelden(){
-  var v=autoGet('versuch').split('|')[0],neu=autoGet('neu');
-  if(!v||v!==APP_VERSION)return;
-  autoSet('versuch','');autoSet('neu','');
+  var v=autoGet('versuch').split('|')[0],neu=autoGet('neu'),ev=autoGet('exeversuch').split('|')[0],text='';
+  if(v&&v===APP_VERSION){autoSet('versuch','');autoSet('neu','');text='Das Kassenbuch wurde auf Version '+esc(APP_VERSION)+' aktualisiert.'+(neu?' Neu: '+esc(neu):'');}
+  if(NATIVE&&ev&&ev===nativeExeVer()){autoSet('exeversuch','');text='Das Programm wurde auf Version '+esc(ev)+' aktualisiert. Deine Daten bleiben erhalten.';}
+  if(!text)return;
   var b=document.createElement('div');b.id='updInfo';
-  b.innerHTML='<b>Das Kassenbuch wurde auf Version '+esc(APP_VERSION)+' aktualisiert.</b>'+(neu?' Neu: '+esc(neu):'')+' <button class="btn alt" id="updInfoOk">OK</button>';
+  b.innerHTML='<b>'+text+'</b> <button class="btn alt" id="updInfoOk">OK</button>';
   document.body.insertBefore(b,document.body.firstChild);
   $('updInfoOk').onclick=function(){b.parentNode.removeChild(b);};
 }
-function autoCheckUpdate(){checkUpdate(false);}   // bei jedem Öffnen sofort prüfen (und danach stündlich)
+function autoCheckUpdate(){checkUpdate(false);}   // beim Öffnen prüfen und danach alle sechs Stunden
 function showUpdBanner(m){
   var b=$('updBar');
   if(!b){b=document.createElement('div');b.id='updBar';document.body.insertBefore(b,document.body.firstChild);}
   var first=!NATIVE&&window.showSaveFilePicker&&!UPD.handle;
-  b.innerHTML='<b>Neue Version '+esc(m.version)+' verfügbar</b> (installiert: '+esc(APP_VERSION)+')'+(m.neu?' – '+esc(m.neu):'')+
+  var installed=NATIVE&&vcmp(m.version,nativeExeVer())>0?nativeExeVer():APP_VERSION;
+  b.innerHTML='<b>Neue Version '+esc(m.version)+' verfügbar</b> (installiert: '+esc(installed)+')'+(m.neu?' – '+esc(m.neu):'')+
     ' <button class="btn green" id="updGo">Jetzt aktualisieren</button> <button class="btn alt" id="updLater">Später</button>'+
     (first?'<br><span style="font-size:12px">Beim ersten Mal öffnet sich ein Fenster: dort die gerade geöffnete Datei „<b>'+esc(currentFileName())+'</b>“ auswählen und „Ersetzen“ bestätigen.</span>':'');
-  $('updGo').onclick=function(){doUpdate(m);};
+  $('updGo').onclick=function(){if(NATIVE&&vcmp(m.version,nativeExeVer())>0)autoExeUpdate(m,true);else doUpdate(m);};
   $('updLater').onclick=function(){b.parentNode.removeChild(b);};
 }
 function sha256hex(buf){
@@ -2556,23 +2560,24 @@ function restorePrevVersion(){
 }
 function updPanelHtml(){
   var u=updUrl(),st;
+  var installed=NATIVE?nativeExeVer():APP_VERSION,available=UPD.m&&(vcmp(UPD.m.version,APP_VERSION)>0||(NATIVE&&UPD.m.programme_dateien&&UPD.m.programme_dateien[SHOP.id]&&vcmp(UPD.m.version,nativeExeVer())>0));
   if(!u)st='<span class="pill off">Keine Adresse</span> Trage die Internetadresse ein, unter der die neuen Versionen liegen (z. B. GitHub Pages).';
   else if(UPD.err)st='<span class="pill warn">Fehler</span> '+esc(UPD.err);
-  else if(UPD.m&&vcmp(UPD.m.version,APP_VERSION)>0)st='<span class="pill warn">Update verfügbar</span> Version <b>'+esc(UPD.m.version)+'</b>'+(UPD.m.neu?' – '+esc(UPD.m.neu):'')+' <button class="btn green" id="pUpdGo">Jetzt aktualisieren</button>';
+  else if(available)st='<span class="pill warn">Update verfügbar</span> Version <b>'+esc(UPD.m.version)+'</b>'+(UPD.m.neu?' – '+esc(UPD.m.neu):'')+' <button class="btn green" id="pUpdGo">Jetzt aktualisieren</button>';
   else if(UPD.m)st='<span class="pill on">Aktuell</span> Keine neuere Version vorhanden.';
   else st='<span class="pill off">Noch nicht geprüft</span>';
-  return '<div class="psec"><h4>Updates</h4><p>Installierte Version: <b>'+esc(APP_VERSION)+'</b></p><p>'+st+'</p>'+
-    '<p><label><input type="checkbox" id="pUpdAuto"'+(autoAn()?' checked':'')+'> Updates automatisch installieren (beim Öffnen oder in einer Arbeitspause)</label></p>'+
+  return '<div class="psec"><h4>Updates</h4><p>Installierte Version: <b>'+esc(installed)+'</b></p><p>'+st+'</p>'+
+    '<p><label><input type="checkbox" id="pUpdAuto"'+(autoAn()?' checked':'')+'> Updates automatisch installieren (nach fünf Minuten ohne Bedienung)</label></p>'+
     '<p class="sm">Update-Adresse (Ordner mit update.json):</p><p><input id="pUpdUrl" type="text" value="'+esc(u)+'" placeholder="https://…/kassenbuch/" style="width:62%;padding:6px 8px;border:1px solid #d9c3cf;border-radius:6px;font:12px Consolas,monospace;color:#6f1240"> '+
     '<button class="btn alt" id="pUpdSave">Speichern</button> <button class="btn alt" id="pUpdCheck">Jetzt prüfen</button></p>'+
-    '<p class="sm">Die App prüft bei jedem Öffnen automatisch. Beim Aktualisieren wird nur die Programmdatei ersetzt – die Daten bleiben erhalten. <a href="#" id="pUpdBack" class="lnk">Vorige Version wiederherstellen</a></p></div>';
+    '<p class="sm">Beim Start wird nach Updates gesucht. Installiert wird erst nach fünf Minuten ohne Bedienung und mit sichtbarem Programmfenster. Vor dem Neustart speichert die App die Daten; die vorige EXE liegt im Benutzerordner unter DruckerTankwart → Updates. <a href="#" id="pUpdBack" class="lnk">Vorige HTML-Version wiederherstellen</a></p></div>';
 }
 function updPanelBind(){
   if(!$('pUpdSave'))return;
   $('pUpdSave').onclick=function(){var v=$('pUpdUrl').value.replace(/^\s+|\s+$/g,'');try{if(v)localStorage.setItem('kassenbuch.update.url',v);else localStorage.removeItem('kassenbuch.update.url');}catch(e){}UPD.m=null;UPD.err='';toast(v?'Update-Adresse gespeichert.':'Update-Adresse entfernt.');if(v)checkUpdate(true);else updPanelRefresh();};
   $('pUpdCheck').onclick=function(){checkUpdate(true);};
   $('pUpdAuto').onchange=function(){autoSet('auto',this.checked?'':'aus');toast(this.checked?'Updates werden automatisch installiert.':'Updates werden nur noch gemeldet.');};
-  if($('pUpdGo'))$('pUpdGo').onclick=function(){doUpdate(UPD.m);};
+  if($('pUpdGo'))$('pUpdGo').onclick=function(){if(NATIVE&&vcmp(UPD.m.version,nativeExeVer())>0)autoExeUpdate(UPD.m,true);else doUpdate(UPD.m);};
   $('pUpdBack').onclick=function(e){if(e&&e.preventDefault)e.preventDefault();restorePrevVersion();return false;};
 }
 function updPanelRefresh(){if($('dbPanel'))renderPanel();}
@@ -2607,7 +2612,7 @@ var HILFE=[
  {g:'Wenn etwas nicht stimmt'},
  {t:'Der Kassenstand stimmt nicht',h:'<ol><li>Wurde eine Auszahlung im Monatsblatt <b>ohne Minus</b> eingetragen? Dann wird sie dazugezählt. Negative Beträge sind rot.</li><li>Fehlt eine Bankeinzahlung oder Kartenzahlung?</li><li>Stimmt der <b>Übertrag</b> aus dem Vormonat? Beim ersten Monat den Anfangsbestand prüfen.</li><li>Laufen alle Geräte mit derselben Version? Sie steht oben im Kassenbuch. Ältere Versionen kennen die Spalte „Bankeinzahlung“ nicht.</li></ol>'},
  {t:'Meine Einträge sind weg',h:'<p>Nichts Neues eintragen. Meist ist nur eine andere Datei oder ein anderer Browser offen.</p><ol><li>Das Kassenbuch so öffnen wie sonst: gleiche Datei, gleicher Browser.</li><li>Fehlen die Daten weiter: „Datenbank &amp; Sicherung“ öffnen und eine Tagessicherung wiederherstellen.</li><li>Sonst „Sicherung laden“ mit der letzten gespeicherten Datei.</li></ol>'},
- {t:'Neue Version installieren',h:'<p><b>Windows-Programm:</b> Ab Version 2026.12.22 werden neue Programmdateien von allein installiert, beim Öffnen oder in einer Arbeitspause. Das Programm speichert die Daten, startet neu und zeigt danach, was neu ist. Die Version 2026.12.22 musst du einmal von der Update-Seite laden und die bisherige EXE im selben Ordner ersetzen.</p><p><b>Im Browser (Chrome und Edge):</b> Beim ersten Mal oben auf <b>„Jetzt aktualisieren“</b> klicken, die gerade geöffnete Kassenbuch-Datei auswählen und „Ersetzen“ bestätigen. Fragt der Browser nach dem Zugriff, möglichst <b>dauerhaft</b> erlauben, dann klappt es künftig ohne Klick. Sonst erscheint wieder der gelbe Hinweis.</p><p><b>Andere Browser:</b> Die neue Datei wird heruntergeladen und muss die alte von Hand ersetzen.</p><p>Ausschalten, selbst nachsehen oder zur vorigen Version zurück: „Datenbank &amp; Sicherung“ → „Updates“.</p>'}
+ {t:'Neue Version installieren',h:'<p><b>Windows-Programm:</b> Beim Start wird nach Updates gesucht. Installiert wird erst nach fünf Minuten ohne Bedienung und wenn das Programm sichtbar ist. Vor dem Neustart speichert es die Daten und legt die vorige EXE im Benutzerordner unter DruckerTankwart → Updates ab. Danach zeigt es die neue Version an. EXEs älter als 2026.12.22 musst du einmal manuell ersetzen.</p><p><b>Im Browser (Chrome und Edge):</b> Beim ersten Update auf <b>„Jetzt aktualisieren“</b> klicken, die gerade geöffnete Kassenbuch-Datei auswählen und den Zugriff möglichst dauerhaft erlauben. Fragt der Browser nach dem Zugriff, möglichst <b>dauerhaft</b> erlauben, dann klappt es künftig ohne Klick. Sonst erscheint wieder der gelbe Hinweis.</p><p><b>Andere Browser:</b> Die neue Datei wird heruntergeladen und muss die alte von Hand ersetzen.</p><p>Ausschalten, selbst nachsehen oder zur vorigen Version zurück: „Datenbank &amp; Sicherung“ → „Updates“.</p>'}
 ];
 function hilfeNorm(s){return String(s).replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/-/g,'').replace(/\s+/g,' ');}
 function hilfeZu(){var o=$('hilfeov');if(!o)return;o.parentNode.removeChild(o);var f=hilfeZu.f;hilfeZu.f=null;if(f&&document.body.contains(f))try{f.focus();}catch(e){}}
@@ -2736,7 +2741,7 @@ $('fDb').onchange=function(){
   var rd=new FileReader();rd.onload=function(){loadDbBytes(new Uint8Array(rd.result),f.name,true);};rd.readAsArrayBuffer(f);
 };
 $('main').innerHTML='<p style="padding:30px;color:#9a7486">Datenbank wird geöffnet …</p>';
-boot(function(){fromHash();fsInit();setInterval(fsCheckExternal,15000);autoMelden();autoCheckUpdate();setInterval(autoCheckUpdate,3600*1000);setInterval(autoUpdate,30000);});
+boot(function(){fromHash();fsInit();setInterval(fsCheckExternal,15000);autoMelden();autoCheckUpdate();setInterval(autoCheckUpdate,6*3600*1000);setInterval(autoUpdate,30000);});
 window.KB_DEBUG={updCheck:function(h){UPD.handle=h;return appFileCheck(h).then(function(ok){return {ok:ok,handleBehalten:!!UPD.handle};});},fsTest:function(h){FS.dir=h;FS.perm='prompt';FS.armed=false;armAutoResume();},fsState:function(){return {perm:FS.perm,last:FS.last,err:FS.err,bar:!!$('fsBar')};},calc:calcMonth,state:function(){return S;},keys:keys,
   db:{query:function(sql){flushNow();return sqlQuery(sql);},ready:function(){return DB_READY;},flush:flushNow,load:loadDbBytes,
       bytes:function(){flushNow();return DB.export();},snapKeys:function(cb){idbKeys('snaps',cb);},writeNow:writeNow}};

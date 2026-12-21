@@ -1,6 +1,6 @@
 {
- "version": "2026.12.22",
- "neu": "Automatische Updates der Steuer-Versionen im Browser und der EXE-Programme; EXEs werden mit SHA-256 geprüft, nach dem Speichern ersetzt und neu gestartet",
+ "version": "2026.12.23",
+ "neu": "Updateablauf an Paketshop angeglichen: beim Start prüfen, erst nach fünf Minuten Ruhe bei sichtbarem Fenster installieren; Daten vor Neustart speichern, Vorversion der EXE sichern und Prüfsummen prüfen",
  "dateien": {
   "schwabach": "Kassenbuch_WebApp_Schwabach.html",
   "nuernberg": "Kassenbuch_WebApp_Nuernberg.html",
@@ -8,10 +8,10 @@
   "nuernberg-stb": "Kassenbuch_WebApp_Nuernberg_Steuer.html"
  },
  "sha256": {
-  "schwabach": "90a3beb870eb6a5a2ade54dddafd47ba119a630d382bd1794b73bc5d6e994b24",
-  "nuernberg": "69b1b832618f1d4e1d06410b875af0fb732768129ef39e5e944da6a66c135816",
-  "schwabach-stb": "781fac170a2dc9f9714316c61a815ded749a1219b393c81f199a72c031093f9a",
-  "nuernberg-stb": "4780f084d248a3d4db30659d06e5c6ce27d85422b63ee009cbc252c5fdc6d83a"
+  "schwabach": "70b72083da9d755279e7caed8f769c25dc897e0d6873706154521f58d702cba6",
+  "nuernberg": "eabe7254cbca263779d37c92214bda165b1d0c1ce368a0e37c3356e2faee1468",
+  "schwabach-stb": "d9d4dc153c09381357fd4361cdcdbaf5f183cf24e65c18fd53ad89c18f42f584",
+  "nuernberg-stb": "2e6c6411e45c09400766d349dc2fbae7d7910401fde1e9cbac4b4223aa9fed15"
  },
  "programme_dateien": {
   "schwabach": "programme/Kassenbuch-Schwabach.exe",
@@ -20,9 +20,9 @@
   "nuernberg-stb": "programme/Kassenbuch-Nürnberg-Steuer.exe"
  },
  "programme_sha256": {
-  "schwabach": "681e63f9bf1609cb22b3b5fd31ecb062b3c3d1c1e0b1819862120ed5f0ee82b6",
-  "nuernberg": "82f469448209784e08958f87e3b089494b151f573e0182073971aa799997d779",
-  "schwabach-stb": "a5c023e7dd23240f6b667ff76d1466db69aa4586930b7123c03517855b0841e2",
-  "nuernberg-stb": "3e674113ff721222b7d67eaf14084b6b1102613ea3e11662e2f85940d5bef690"
+  "schwabach": "ae44153c1ccbad1e1922fbc852fbecacaab81fedc421beb924d7ff7a45da337f",
+  "nuernberg": "671da5f9d15c6774485535612f7c1da9d337e24efa1b913cd9baebfe75f1e4b4",
+  "schwabach-stb": "d1d12bf06aac8e0a4130016b47d0838fbd40852a668ca002f9b4ba29fbeb8eb1",
+  "nuernberg-stb": "d059f92e74f85e1ace560facb7417cad0972d41ba32165b64b579b669261b98c"
  }
 }
