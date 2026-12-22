@@ -2421,7 +2421,7 @@ function doExport(o){
 // Die App prüft bei jedem Öffnen und installiert von allein (siehe AUTO), sonst zeigt sie einen Hinweis. Beim Aktualisieren wird die Kassenbuch-Datei
 // selbst ersetzt (Chrome/Edge: einmal die Datei auswählen, danach automatisch); die alte Version wird vorher gesichert.
 // Die Daten bleiben unberührt – sie liegen in der Datenbank, nicht in der HTML-Datei.
-var APP_VERSION='2026.12.23';
+var APP_VERSION='2026.12.24';
 var UPDATE_URL_STANDARD='https://christiank303.github.io/kassenbuch-updates/';          // feste Standard-Adresse (kann im Bedienfeld überschrieben werden)
 var UPD={m:null,base:'',err:'',checked:0,busy:false};
 function updUrl(){var u='';try{u=localStorage.getItem('kassenbuch.update.url')||'';}catch(e){}return u||UPDATE_URL_STANDARD;}

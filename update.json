@@ -1,6 +1,6 @@
 {
- "version": "2026.12.23",
- "neu": "Updateablauf an Paketshop angeglichen: beim Start prüfen, erst nach fünf Minuten Ruhe bei sichtbarem Fenster installieren; Daten vor Neustart speichern, Vorversion der EXE sichern und Prüfsummen prüfen",
+ "version": "2026.12.24",
+ "neu": "EXE-Updates ohne HTML-Datei im Programmordner; Ablauf wie Paketshop",
  "dateien": {
   "schwabach": "Kassenbuch_WebApp_Schwabach.html",
   "nuernberg": "Kassenbuch_WebApp_Nuernberg.html",
@@ -8,10 +8,10 @@
   "nuernberg-stb": "Kassenbuch_WebApp_Nuernberg_Steuer.html"
  },
  "sha256": {
-  "schwabach": "70b72083da9d755279e7caed8f769c25dc897e0d6873706154521f58d702cba6",
-  "nuernberg": "eabe7254cbca263779d37c92214bda165b1d0c1ce368a0e37c3356e2faee1468",
-  "schwabach-stb": "d9d4dc153c09381357fd4361cdcdbaf5f183cf24e65c18fd53ad89c18f42f584",
-  "nuernberg-stb": "2e6c6411e45c09400766d349dc2fbae7d7910401fde1e9cbac4b4223aa9fed15"
+  "schwabach": "0d3372d81d884e56ce915d4f00f769dd53b1fcc1cc11d54531a77622044107dc",
+  "nuernberg": "1893101f949f40985e2a2a207698598b881f489ea79f36b44371809af9a682f1",
+  "schwabach-stb": "9e38834a77a2b4ab17b89cc03fbbcfede6a77750641b6872dff0f706486804d9",
+  "nuernberg-stb": "d4226c51d50a959ec6e59d23cdc166a92eee0c404e8cddd1f2a1f4da665ae5f0"
  },
  "programme_dateien": {
   "schwabach": "programme/Kassenbuch-Schwabach.exe",
@@ -20,9 +20,9 @@
   "nuernberg-stb": "programme/Kassenbuch-Nürnberg-Steuer.exe"
  },
  "programme_sha256": {
-  "schwabach": "ae44153c1ccbad1e1922fbc852fbecacaab81fedc421beb924d7ff7a45da337f",
-  "nuernberg": "671da5f9d15c6774485535612f7c1da9d337e24efa1b913cd9baebfe75f1e4b4",
-  "schwabach-stb": "d1d12bf06aac8e0a4130016b47d0838fbd40852a668ca002f9b4ba29fbeb8eb1",
-  "nuernberg-stb": "d059f92e74f85e1ace560facb7417cad0972d41ba32165b64b579b669261b98c"
+  "schwabach": "ad50f3885234688cb0e1f8735b8df86c3cf071759df87331098a46816fc1f76f",
+  "nuernberg": "f68153597c37a5cae5128d3708f3aa2fe23434b78db000c2f132e75ab9496ac8",
+  "schwabach-stb": "a1345d4bd1add6dc13daf2dc18358c153b14c4f13d8ffddd7b8e12115fa34ead",
+  "nuernberg-stb": "53d8f2d533c68ba520b51f01180d32f267e9b423e8e7b673c8a2132956d396e0"
  }
 }
