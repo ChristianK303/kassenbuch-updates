@@ -1,6 +1,6 @@
 # Datenschutzprüfung Paketshop
 
-Stand: Version 1.7.0. Diese Prüfung beschreibt die technische Verarbeitung im Paketshop-Programm. Ob der Betrieb insgesamt die DSGVO erfüllt, hängt zusätzlich von den Regeln und Informationen der Ladenleitung ab.
+Stand: Version 1.7.2. Diese Prüfung beschreibt die technische Verarbeitung im Paketshop-Programm. Ob der Betrieb insgesamt die DSGVO erfüllt, hängt zusätzlich von den Regeln und Informationen der Ladenleitung ab.
 
 ## Datenfluss
 
@@ -10,6 +10,7 @@ Stand: Version 1.7.0. Diese Prüfung beschreibt die technische Verarbeitung im P
 | Abholung oder Rücksendung | Der Eintrag wird aus der aktiven Liste gelöscht. Monatliche Nummernzähler und bereits verwendete Nummern bleiben ohne Namen erhalten. |
 | Automatische Sicherung | Die Windows-EXE schreibt eine verschlüsselte JSON-Datei mit den aktuellen Paketen und Einstellungen in den gewählten Sicherungsordner. Sie sichert täglich und nach Änderungen. Nach einer erfolgreichen neuen Sicherung bleibt nur die neueste Datei je Paketdienst erhalten. Die separat geöffnete HTML-Datei benötigt einen täglichen manuellen Export. |
 | Manuelle Sicherung | Eine verschlüsselte JSON-Datei am vom Benutzer gewählten Speicherort. Das Programm löscht diese Datei nicht. |
+| Liste drucken | Die aktuell angezeigten Paketdaten werden an den gewählten Drucker oder in eine Druckdatei übergeben. Papierausdrucke und gespeicherte Druckdateien sind nicht durch das Ladenpasswort verschlüsselt. |
 | Programmupdate | Abruf von Versionsdaten und EXE-Dateien über GitHub Pages. Namen und Paketlisten werden dafür nicht übertragen. Der Webserver sieht technisch bedingt die IP-Adresse der Anfrage. |
 
 Die Programmdateien und öffentlichen Update-Pakete enthalten keine echten Paketdaten. Demo-Pakete sind erfundene Beispiele. Der Schlüssel wird aus einem Ladenpasswort mit PBKDF2-HMAC-SHA-256 (600.000 Durchläufe und zufälligem Salz) abgeleitet. Das Passwort wird nicht gespeichert. Die verschlüsselten Daten lassen sich ohne dieses Passwort nicht wiederherstellen. [Web Crypto API](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/deriveKey), [OWASP zur Passwortableitung](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html).
@@ -22,6 +23,7 @@ Die Programmdateien und öffentlichen Update-Pakete enthalten keine echten Paket
 4. **Zugriff auf Dateien:** Bei einem frei gewählten Netzlaufwerk können weitere Personen Zugriff erhalten. Vor der Auswahl eines Sicherungsordners die Windows- und Freigaberechte prüfen. Sicherungsdateien nur geschützt weitergeben.
 5. **Altbestände:** Vor Version 1.7.0 lagen Paketlisten und JSON-Sicherungen unverschlüsselt vor. Beim ersten Entsperren werden aktive Listen verschlüsselt und neue automatische Sicherungen ersetzen die alten Dateien im aktuellen Ordner. Manuelle Exporte und Dateien in früheren Ordnern bleiben unverändert und müssen nach Prüfung von Hand gelöscht werden. Reste in Browser- oder Dateisystemspeicher können technisch bestehen bleiben; die Umstellung ersetzt keine Laufwerksverschlüsselung.
 6. **Passwortverlust:** Es gibt keinen Wiederherstellungsschlüssel beim Anbieter. Das Passwort sicher außerhalb des PCs verwahren und die Wiederherstellung einer verschlüsselten Sicherung testen.
+7. **Ausdrucke:** Gedruckte Listen enthalten Namen und Paketangaben. Papier und gespeicherte PDF-Dateien vor unbefugtem Zugriff schützen und nach Gebrauch vernichten oder löschen.
 
 ## Organisatorisch festzulegen
 

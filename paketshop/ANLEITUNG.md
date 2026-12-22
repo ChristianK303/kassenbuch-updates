@@ -12,7 +12,7 @@ Fertige Programme im Ordner [Programme](Programme/): **Paketshop-Schwabach.exe**
 
 Die Start-Datei bleibt neben der Programm-EXE. Automatische Programmupdates ersetzen weiterhin nur die Programm-EXE. Die persönlichen Paketdaten und Sicherungen bleiben im Windows-Benutzerprofil. Vor dem Umstieg auf die verschlüsselte Version 1.7.0 für jeden Dienst **Sichern** wählen und die bisherige Datei geschützt aufbewahren, bis Bestand und neue verschlüsselte Sicherung geprüft sind.
 
-**Passwort pro Laden:** Beim ersten Start von Version 1.7.0 ein Passwort mit mindestens 12 Zeichen festlegen und zweimal eingeben. In Schwabach gilt dasselbe Passwort für GLS und DPD; Nürnberg hat ein eigenes Passwort. Das Passwort bei jedem Start eingeben und sicher außerhalb des PCs aufbewahren. Es wird nicht gespeichert und kann nicht zurückgesetzt werden. Ohne Passwort lassen sich die verschlüsselten Paketdaten und Sicherungen nicht mehr öffnen. HTML-Datei und EXE verwenden getrennte Browserprofile; bei der Einrichtung dasselbe Ladenpasswort wählen.
+**Passwort pro Laden:** Beim ersten Start von Version 1.7.0 ein Passwort mit mindestens 12 Zeichen festlegen und zur Kontrolle zweimal eingeben. Danach erscheint beim Start nur ein Passwortfeld; das Passwort wird einmal eingegeben. In Schwabach gilt dasselbe Passwort für GLS und DPD; Nürnberg hat ein eigenes Passwort. Das Passwort sicher außerhalb des PCs aufbewahren. Es wird nicht gespeichert und kann nicht zurückgesetzt werden. Ohne Passwort lassen sich die verschlüsselten Paketdaten und Sicherungen nicht mehr öffnen. HTML-Datei und EXE verwenden getrennte Browserprofile; bei der Einrichtung dasselbe Ladenpasswort wählen.
 
 **Umstieg von HTML auf EXE:** In der bisherigen HTML-Datei für jeden verwendeten Dienst unten **Sichern** wählen. Die passende EXE öffnen, denselben Dienst wählen und über **Einlesen** die Sicherung übernehmen. In Schwabach GLS und DPD getrennt übertragen. Anzahl, Einstellungen und nächste Nummer prüfen. Danach nur im EXE-Programm weiterarbeiten. Eine neue EXE-Version für denselben Standort nutzt den gespeicherten Bestand weiter.
 
@@ -50,6 +50,14 @@ Beim ersten Öffnen einer bestehenden Installation werden die hier genannten Abl
 Über der Liste **Sortieren** wählen. Möglich sind Eingangsdatum, Abholfrist, Name, Ablageort und Nummer in den angezeigten Richtungen. Die Auswahl gilt für „Im Lager“, „Frist endet bald“ und „Zurückschicken“. „Standard“ zeigt im Lager die neuesten Eingänge und bei den beiden Fristansichten die früheste Frist zuerst.
 
 Die Logos stammen aus den offiziellen [GLS-Mediendateien](https://gls-group.com/RO/en/press-room/) und von der [DPD-Presse-Seite](https://www.dpd.com/de/de/unternehmen/presse/). Sie liegen im Ordner `logos/` und müssen beim Kopieren der HTML-Dateien mitgenommen werden.
+
+## Liste drucken
+
+Den Paketdienst wählen, bei Bedarf die Sortierung einstellen und **Liste drucken** drücken. Ein Ausdruck enthält die drei Bereiche **Im Lager**, **Frist endet bald** und **Zurückschicken** gemeinsam. Die Suche und die gerade gewählte Bildschirmansicht schränken den Ausdruck nicht ein. „Frist endet bald“ ist eine Teilmenge von „Im Lager“; diese Pakete stehen deshalb in beiden Bereichen. Oben stehen Laden, Paketdienst, Druckdatum und Sortierung; jeder Bereich zeigt seine Anzahl. Bedienknöpfe werden nicht mitgedruckt. Das funktioniert in der EXE und in den einzeln geöffneten HTML-Dateien.
+
+Der Ausdruck ist für A4-Hochformat mit größerer Schrift eingerichtet. Bei vielen Paketen läuft die Liste automatisch auf der nächsten Seite weiter.
+
+Ausdrucke mit Namen geschützt aufbewahren. Nicht mehr benötigte Listen vernichten, insbesondere wenn Pakete zwischenzeitlich abgeholt wurden.
 
 ## Pakete verwalten
 
