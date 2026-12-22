@@ -1,6 +1,6 @@
 {
- "version": "2026.12.24",
- "neu": "EXE-Updates ohne HTML-Datei im Programmordner; Ablauf wie Paketshop",
+ "version": "2026.12.25",
+ "neu": "WebView2 SDK 1.0.1518.46 für Windows 7; EXE-Oberfläche bleibt eingebettet",
  "dateien": {
   "schwabach": "Kassenbuch_WebApp_Schwabach.html",
   "nuernberg": "Kassenbuch_WebApp_Nuernberg.html",
@@ -8,10 +8,10 @@
   "nuernberg-stb": "Kassenbuch_WebApp_Nuernberg_Steuer.html"
  },
  "sha256": {
-  "schwabach": "0d3372d81d884e56ce915d4f00f769dd53b1fcc1cc11d54531a77622044107dc",
-  "nuernberg": "1893101f949f40985e2a2a207698598b881f489ea79f36b44371809af9a682f1",
-  "schwabach-stb": "9e38834a77a2b4ab17b89cc03fbbcfede6a77750641b6872dff0f706486804d9",
-  "nuernberg-stb": "d4226c51d50a959ec6e59d23cdc166a92eee0c404e8cddd1f2a1f4da665ae5f0"
+  "schwabach": "772fd24b58c05b3d431bcc3a7e15de0cd6891d6d51ebe757e3c62f4f2180cf0d",
+  "nuernberg": "4d8aba001ecafcee1b734a05ac8d663c3bda89a534e7dd57aabc4e000327ed68",
+  "schwabach-stb": "e35471692ce77584d311488eb94ba8c78c9ba5dd83f826433f19f57bc2ad1764",
+  "nuernberg-stb": "92945f9bee6ce6d730fac4c99bf939da6c73425d309d361a6f235c96ca78798f"
  },
  "programme_dateien": {
   "schwabach": "programme/Kassenbuch-Schwabach.exe",
@@ -20,9 +20,9 @@
   "nuernberg-stb": "programme/Kassenbuch-Nürnberg-Steuer.exe"
  },
  "programme_sha256": {
-  "schwabach": "ad50f3885234688cb0e1f8735b8df86c3cf071759df87331098a46816fc1f76f",
-  "nuernberg": "f68153597c37a5cae5128d3708f3aa2fe23434b78db000c2f132e75ab9496ac8",
-  "schwabach-stb": "a1345d4bd1add6dc13daf2dc18358c153b14c4f13d8ffddd7b8e12115fa34ead",
-  "nuernberg-stb": "53d8f2d533c68ba520b51f01180d32f267e9b423e8e7b673c8a2132956d396e0"
+  "schwabach": "ab6efa1c94a04aebe31e13f25393b81259180f19a7b9d5cc097fa8d461048cae",
+  "nuernberg": "00b6160315444ba986d5d3d801c6e1b22bfbde1b9bc3b38037b12140d6f20ee5",
+  "schwabach-stb": "abcb7548a8dca9d030cf29cf74323a13ad42c148ed4a9bcae1c223f095cbcd85",
+  "nuernberg-stb": "d3133cfd062b88f787771ca1b028ced01b39fd292df5a394e342d44d67c3727a"
  }
 }
