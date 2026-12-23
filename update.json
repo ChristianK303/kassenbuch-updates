@@ -1,6 +1,6 @@
 {
- "version": "2026.12.27",
- "neu": "Wichtige Korrektur: Das Windows-Programm liest die Datenbank-Datei beim Start wieder ein und überschreibt sie nicht mehr. Ist die Datei nicht lesbar, bleibt sie unverändert und es erscheint eine Warnung.",
+ "version": "2026.12.28",
+ "neu": "Neu: Kassendaten auf Wunsch mit Kennwort verschlüsseln (unter „Datenbank & Sicherung“, zuerst alle Geräte aktualisieren). Ausführliche Hilfe mit Schritt-für-Schritt-Anleitungen für das ganze Kassenbuch.",
  "dateien": {
   "schwabach": "Kassenbuch_WebApp_Schwabach.html",
   "nuernberg": "Kassenbuch_WebApp_Nuernberg.html",
@@ -8,10 +8,10 @@
   "nuernberg-stb": "Kassenbuch_WebApp_Nuernberg_Steuer.html"
  },
  "sha256": {
-  "schwabach": "7d2b2c2a9995be58094d85516c3ccadad612c1fc5e555488148226871e4eb21b",
-  "nuernberg": "17d627f0c230047406c821d03dad26a8877862ff059a49c0c51645fa4d8a4837",
-  "schwabach-stb": "68481d99fcb57d2867e093ddc53551bf15a402985c88e9cc461fbb03603025a4",
-  "nuernberg-stb": "9aa6d962e75cc0a590eee19823f5ae59b209918f98536342b7593f1817c6eb36"
+  "schwabach": "e185ef4423d89a2ce0ea3d07545e62f15a8b1d9b1c08b15a31d68bafc73862d3",
+  "nuernberg": "8de109849cf934deccb7309c08894c717b4b5fb7d60439bcf1ad44a6a48dc114",
+  "schwabach-stb": "d2850d068701d13448b198c31e2e09e6cac05265f3b0447d478386c7272046f4",
+  "nuernberg-stb": "6d19bf11259a91796af82e4e2dd0247731f959f1174ae06e255dd39dcb64adca"
  },
  "programme_dateien": {
   "schwabach": "programme/Kassenbuch-Schwabach.exe",
@@ -20,9 +20,9 @@
   "nuernberg-stb": "programme/Kassenbuch-Nürnberg-Steuer.exe"
  },
  "programme_sha256": {
-  "schwabach": "0f2458b5252f65dbf45685b9b586c8660d0d3996150ae2f0eb56045c372afca7",
-  "nuernberg": "96ab15e911623c405ca5d09401eb2f4995137ba48c25293c99a290bf3c893e9f",
-  "schwabach-stb": "d45ae2fbcac9e2a281bd09d14c1217e3eab4a8951b46134fbc2efff7ed877ea7",
-  "nuernberg-stb": "68856bb302093399f31daf9ee03679093f3be7b7b652d5725b2b38b5c0afb4a0"
+  "schwabach": "a7c10eff4abfd2e40bd0fa36e6d70a07159b2d82ade9348df65beda7a8996719",
+  "nuernberg": "962e1e2366039f170e6c5f32fc6a082cf01e56146569e980c0eb1120ee05eee7",
+  "schwabach-stb": "b456fc53ca44c4391b8e3e3986182cb07eb1dc6954f677c8f89e9d9ec54e3447",
+  "nuernberg-stb": "1f8b8e31ada5974b7e1513ef83ac42441d46e74f42af206c168ce850b753c0bf"
  }
 }

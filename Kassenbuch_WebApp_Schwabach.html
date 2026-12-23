@@ -72,6 +72,15 @@ body{font-family:Montserrat,"Segoe UI",Calibri,Arial,sans-serif;font-size:13px;c
 #mapov .sm{color:#9a7486;font-size:11px}
 #mapov select{font:inherit;padding:5px 6px;border:1px solid #d9c3cf;border-radius:6px;max-width:280px;color:#6f1240}
 #mapov .mbtn{text-align:right;margin-top:14px}
+#krov{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(60,10,35,.6);z-index:90;display:flex;align-items:center;justify-content:center}
+#krov .mbox{background:#fff;border-top:5px solid #921a52;border-radius:12px;width:94%;max-width:560px;max-height:92vh;overflow:auto;padding:18px 22px;box-shadow:0 12px 40px rgba(0,0,0,.25);color:#2b1621;font-size:14px;line-height:1.5;box-sizing:border-box}
+#krov h3{margin:0 0 8px;color:#921a52;font-size:18px}
+#krov p{margin:8px 0}#krov ul{margin:8px 0;padding-left:20px}#krov li{margin:4px 0}
+#krov label{display:block;font-weight:600;margin:0 0 4px}#krov .krk{font-weight:400;cursor:pointer}
+#krov input[type=password],#krov input[type=text]{font:inherit;font-size:16px;padding:8px 12px;border:1px solid #d9c3cf;border-radius:8px;color:#2b1621;width:100%;box-sizing:border-box}
+#krov .krn{font:700 18px Consolas,Menlo,monospace;letter-spacing:1px;background:#fbf4f7;border:1px solid #eadde3;border-radius:8px;padding:12px;text-align:center;user-select:all}
+#krov .neg{color:#c62828}#krov .neg:empty{display:none}#krov .sm{color:#7d5a6a;font-size:12px}
+#krov .mbtn{text-align:right;margin-top:14px}
 #hilfeov{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(60,10,35,.45);z-index:80;display:flex;align-items:center;justify-content:center}
 #hilfeov .mbox{background:#fff;border-top:5px solid #921a52;border-radius:12px;width:94%;max-width:720px;height:88vh;display:flex;flex-direction:column;padding:18px 22px;box-shadow:0 12px 40px rgba(0,0,0,.25);color:#2b1621;font-size:14px;box-sizing:border-box}
 #hilfeov h3{margin:0 0 10px;color:#921a52;font-size:18px}
@@ -84,7 +93,7 @@ body{font-family:Montserrat,"Segoe UI",Calibri,Arial,sans-serif;font-size:13px;c
 #hilfeov summary:focus-visible{outline:2px solid #921a52;outline-offset:-2px}
 #hilfeov details>div{padding:0 4px 10px 20px;max-width:66ch}
 #hilfeov details p{margin:0 0 8px}
-#hilfeov ol{margin:0 0 8px;padding-left:20px}#hilfeov li{margin:3px 0}
+#hilfeov ol,#hilfeov ul{margin:0 0 8px;padding-left:20px}#hilfeov table{margin:0 0 8px}#hilfeov li{margin:3px 0}
 #hilfeov td{padding:4px 14px 4px 0;vertical-align:top}
 #hilfeov a{color:#921a52;font-weight:700}
 #hilfeov .sm{color:#7d5a6a;font-size:12px}
@@ -220,7 +229,7 @@ canvas{background:#fff;border:1px solid #eadde3;display:block;border-radius:6px}
 #prhead{display:none}
 @media (max-width:900px){#acts{float:none;padding-top:10px}#brand .sep,#brand .app{display:none}}
 @media print{
- #top,#nav,.btn,.hint,.help,#toast,#hilfeov,#updBar,#updInfo{display:none!important}
+ #top,#nav,.btn,.hint,.help,#toast,#hilfeov,#krov,#updBar,#updInfo{display:none!important}
  #prhead{display:block;margin-bottom:6mm;color:#921a52}
  #prhead img{height:18mm;vertical-align:middle;margin-right:5mm}
  #prhead span{font:700 14pt Montserrat,Arial,sans-serif;vertical-align:middle}
@@ -251,8 +260,8 @@ canvas{background:#fff;border:1px solid #eadde3;display:block;border-radius:6px}
  <button class="btn alt" id="bDelY" title="Löscht alle Monate eines Jahres, z. B. importierte Demo-Daten">Jahr löschen …</button>
  <button class="btn alt" id="bDb"><span class="dot off" id="dbDot"></span>Datenbank &amp; Sicherung</button>
  <button class="btn alt" id="bHilfe" title="Anleitung öffnen (Taste F1)">? Hilfe</button>
- <input type="file" id="fDb" accept=".sqlite,.db,.sqlite3" style="display:none">
- <input type="file" id="fLoad" accept=".json,application/json" style="display:none">
+ <input type="file" id="fDb" accept=".sqlite,.db,.sqlite3,.kbs" style="display:none">
+ <input type="file" id="fLoad" accept=".json,.kbs,application/json" style="display:none">
  <input type="file" id="fImp" accept=".json,.xlsx,.xlsm,.xls,.ods,application/json" style="display:none">
  </div>
 </div>
@@ -729,7 +738,7 @@ function bankDialog(){
   $('bkC').onclick=close;
   $('bkO').onclick=function(){
     var a=sel(),n;if(!a.length)return;
-    try{localStorage.setItem(KEY+'.vorImport',JSON.stringify(S));}catch(e){if(!confirm('Der jetzige Stand kann nicht zum Rückgängigmachen gemerkt werden. Trotzdem umbuchen?'))return;}
+    try{vorMerken(JSON.stringify(S));}catch(e){if(!confirm('Der jetzige Stand kann nicht zum Rückgängigmachen gemerkt werden. Trotzdem umbuchen?'))return;}
     n=bankUmbuchen(a);save();close();render();
     toast(n+(n===1?' Eintrag':' Einträge')+' umgebucht. Mit „Import rückgängig“ lässt sich das zurücknehmen.');
   };
@@ -1464,9 +1473,13 @@ function dlFile(name,text,mime){
 }
 function backup(){
   var t=new Date(),ds=t.getFullYear()+'-'+(t.getMonth()<9?'0':'')+(t.getMonth()+1)+'-'+(t.getDate()<10?'0':'')+t.getDate();
+  if(KR.an){flushNow();krPack(DB.export(),1).then(function(p){saveFile(SHOP.datei+'-Sicherung-'+ds+'.kbs',p,'application/octet-stream');},function(e){alert('Verschlüsseln nicht möglich: '+(e&&e.message?e.message:e));});return;}
   saveFile(SHOP.datei+'-Sicherung-'+ds+'.json',JSON.stringify(S,null,1),'application/json');
 }
-function restore(f){
+function restore(f){   // verschlüsselte Sicherung (.kbs) oder Textdatei (.json)
+  var r0=new FileReader();r0.onload=function(){var b=new Uint8Array(r0.result);if(krIst(b))loadDbBytes(b,f.name,true);else restoreJson(f);};r0.readAsArrayBuffer(f);
+}
+function restoreJson(f){
   var rd=new FileReader();
   rd.onload=function(){
     try{var o=JSON.parse(rd.result);if(!o.months)throw 1;
@@ -1704,7 +1717,7 @@ function importState(o,src){
     var dl=[];for(i=0;i<dup.length;i++)dl.push(label(dup[i]));
     over=confirm(dup.length+' davon gibt es hier schon: '+dl.join(', ')+'\n\nOK = diese Monate mit den importierten Daten ÜBERSCHREIBEN\nAbbrechen = vorhandene Monate behalten, nur fehlende übernehmen');
   }
-  try{localStorage.setItem(KEY+'.vorImport',JSON.stringify(S));}catch(e){}
+  try{vorMerken(JSON.stringify(S));}catch(e){}
   // Kategorien über den Namen zuordnen
   var idmap={},cats=o.cats||[],found,base={};
   for(i=0;i<BASE.length;i++)base[nrm(BASE[i].t)]=BASE[i].id;
@@ -1906,8 +1919,9 @@ function openDb(bytes){var db=new SQLJS.Database(bytes||undefined);ensureSchema(
 // save(): Stand merken (Notfall-Kopie) und kurz danach in die Datenbank schreiben + dauerhaft sichern
 function save(){
   if(typeof stbSiegel==='function')stbSiegel();
+  if(!krTabOk())return;
   S._ts=new Date().getTime();
-  try{localStorage.setItem(KEY,JSON.stringify(S));mem=false;}catch(e){mem=true;}
+  if(KR.an)krStand();else try{localStorage.setItem(KEY,JSON.stringify(S));mem=false;}catch(e){mem=true;}
   if(!DB_READY)return;
   syncPending=true;clearTimeout(syncTimer);
   syncTimer=setTimeout(commitDb,500);
@@ -1921,7 +1935,8 @@ function commitDb(){
 }
 function persistLocal(){
   var b=DB.export();
-  idbPut('kv','db',{bytes:b,ts:S._ts||new Date().getTime()});
+  if(KR.an)krAblage('kv','dbk',b,1,{ts:S._ts||new Date().getTime()});
+  else idbPut('kv','db',{bytes:b,ts:S._ts||new Date().getTime()});
   return b;
 }
 function flushNow(){if(syncPending){clearTimeout(syncTimer);commitDb();}}
@@ -1931,11 +1946,13 @@ window.addEventListener('beforeunload',flushNow);
 function boot(done){
   loadSql(function(SQL,err){
     var legacy=null;try{var raw=localStorage.getItem(KEY);if(raw)legacy=JSON.parse(raw);}catch(e){}
+    if(KR.start)legacy=KR.start.legacy;
     if(!SQL){ // Notbetrieb ohne Datenbank
       S=legacy||JSON.parse(JSON.stringify(window.KB_INITIAL));if(!S.cats)S.cats=[];
       done();setTimeout(function(){alert(err+'\n\nDie Daten werden vorerst nur im Browser gespeichert.');},300);return;
     }
     idbGet('kv','db',function(rec){
+      if(KR.start){rec=KR.start.rec;KR.start=null;}
       var msg='';
       try{
         if(rec&&rec.bytes){
@@ -1957,7 +1974,7 @@ function boot(done){
 }
 function replaceDb(bytes,src){ // lädt eine komplette Datenbank (Datei/Ordner/Sicherung)
   var db=openDb(bytes),o=dbToState(db);
-  try{localStorage.setItem(KEY+'.vorImport',JSON.stringify(S));}catch(e){}
+  try{vorMerken(JSON.stringify(S));}catch(e){}
   if(DB)try{DB.close();}catch(e){}
   DB=db;S=o;if(!S.cats)S.cats=[];
   save();flushNow();
@@ -1965,6 +1982,10 @@ function replaceDb(bytes,src){ // lädt eine komplette Datenbank (Datei/Ordner/S
 }
 function loadDbBytes(bytes,src,ask){
   if(!DB_READY){alert('Die Datenbank ist nicht verfügbar.');return;}
+  if(krIst(bytes)){
+    if(!krGeht()){alert('Dieser Browser kann verschlüsselte Dateien nicht öffnen.');return;}
+    krOeffnen(bytes,{text:'„'+src+'“ ist verschlüsselt. Bitte das Kennwort eingeben, das beim Speichern galt.',abbrechen:true}).then(function(r){if(r)loadDbBytes(r.bytes,src,ask);},function(e){krZu();alert('Die Datei konnte nicht geöffnet werden.\n('+(e&&e.message?e.message:e)+')');});return;
+  }
   var o;try{var tmp=openDb(bytes);o=dbToState(tmp);tmp.close();}catch(e){alert('Die Datenbank konnte nicht gelesen werden.\n('+(e&&e.message?e.message:e)+')');return;}
   var n=0,k;for(k in o.months)if(o.months.hasOwnProperty(k))n++;
   if(ask&&!confirm('Datenbank „'+src+'“ laden?\n'+n+' Monate gefunden.\n\nDie aktuellen Daten werden dadurch ersetzt (mit „Import rückgängig“ wiederherstellbar).'))return;
@@ -1972,6 +1993,444 @@ function loadDbBytes(bytes,src,ask){
 }
 function sqlQuery(sql){ // für eigene Auswertungen (Bedienfeld)
   var r=DB.exec(sql);return r.length?r[r.length-1]:{columns:[],values:[]};
+}
+
+// ====================================================================
+// Verschlüsselung der gespeicherten Daten (freiwillig, seit 2026.12.28)
+//  - AES-256-GCM über WebCrypto. Ein zufälliger Datenschlüssel verschlüsselt die Daten; er selbst liegt
+//    zweimal verpackt im Kopf jeder Datei: einmal mit dem Kennwort, einmal mit dem Notfallschlüssel
+//    (jeweils PBKDF2-HMAC-SHA-256). Kopf und Art der Daten sind mit abgesichert (AAD).
+//  - Aufbau: "KBKRYPT1" | Kopflänge (4 Byte, little endian) | Kopf (JSON) | Art (1 = Datenbank, 2 = Text) | IV (12) | Daten + Prüfwert
+//  - Endung .kbs statt .sqlite: ältere Programmversionen dürfen die Datei nicht für eine kaputte Datenbank
+//    halten und überschreiben. Aus demselben Grund eigene Einträge in der Browser-Datenbank (dbk, standk, vork).
+// ====================================================================
+var KR_MAGIC='KBKRYPT1',KR_RUNDEN=600000,KR_MARKE=KEY+'.krypt',KR_ABC='0123456789ABCDEFGHJKMNPQRSTVWXYZ',KR_AB='2026.12.28';
+var KR={an:false,dek:null,kopf:null,start:null,vor:null,nr:{},offen:0,dateiNr:0,dateiOffen:false,wechsel:false,standNr:0,standLauf:false,fremdTab:false,quelleKr:false,hinweis:''};
+function krGeht(){return !!(window.crypto&&window.crypto.subtle&&window.crypto.getRandomValues&&window.indexedDB&&window.TextEncoder);}
+function dbExt(){return KR.an?'.kbs':'.sqlite';}
+function krZufall(n){return window.crypto.getRandomValues(new Uint8Array(n));}
+function krVon64(t){var s=atob(t),b=new Uint8Array(s.length),i;for(i=0;i<s.length;i++)b[i]=s.charCodeAt(i);return b;}
+function krText(t){return new TextEncoder().encode(t);}
+function krGleich(a,b){if(a.length!==b.length)return false;for(var i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true;}
+function krMarke(){try{return localStorage.getItem(KR_MARKE)||'';}catch(e){return '';}}
+function krIst(b){if(!b||b.length<40)return false;for(var i=0;i<8;i++)if(b[i]!==KR_MAGIC.charCodeAt(i))return false;return true;}
+function krPromGet(st,k){return new Promise(function(ok){idbGet(st,k,ok);});}
+function krPromPut(st,k,v){return new Promise(function(ok,no){idbPut(st,k,v,function(g){if(g)ok();else no(new Error('Der Speicher des Programms ist nicht beschreibbar.'));});});}
+// ---------- Schlüssel ----------
+function krAbleiten(geheim,salz,runden){
+  if(!(runden>=100000&&runden<=5000000))return Promise.reject(new Error('Unbekanntes Format.'));
+  return window.crypto.subtle.importKey('raw',krText(geheim),'PBKDF2',false,['deriveKey']).then(function(k){
+    return window.crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:salz,iterations:runden},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);});
+}
+function krHuelle(geheim,roh,art,id){
+  var salz=krZufall(16),iv=krZufall(12);
+  return krAbleiten(geheim,salz,KR_RUNDEN).then(function(k){return window.crypto.subtle.encrypt({name:'AES-GCM',iv:iv,additionalData:krText(art+id)},k,roh);})
+    .then(function(c){return {s:b64(salz),iv:b64(iv),k:b64(new Uint8Array(c)),n:KR_RUNDEN};});
+}
+function krAuspacken(geheim,h,art,id){ // liefert den Datenschlüssel oder null, wenn das Geheimnis nicht passt
+  return krAbleiten(geheim,krVon64(h.s),h.n).then(function(k){
+    return window.crypto.subtle.decrypt({name:'AES-GCM',iv:krVon64(h.iv),additionalData:krText(art+id)},k,krVon64(h.k)).then(function(r){return new Uint8Array(r);},function(){return null;});});
+}
+function krPwNorm(p){p=String(p);return p.normalize?p.normalize('NFC'):p;}
+function krNotNorm(t){return String(t).toUpperCase().replace(/O/g,'0').replace(/[IL]/g,'1').replace(/[^0-9A-Z]/g,'');}
+function krNotNeu(){ // 160 Bit, 8 Gruppen zu 4 Zeichen
+  var z=krZufall(32),s='',i;for(i=0;i<32;i++){if(i&&i%4===0)s+='-';s+=KR_ABC.charAt(z[i]&31);}return s;
+}
+function krDek(roh){return window.crypto.subtle.importKey('raw',roh,'AES-GCM',false,['encrypt','decrypt']);}
+function krNeu(pw,not){ // neuer Datenschlüssel mit beiden Hüllen
+  var roh=krZufall(32),z=krZufall(8),id='',i;for(i=0;i<8;i++)id+=('0'+z[i].toString(16)).slice(-2);
+  return Promise.all([krHuelle(krPwNorm(pw),roh,'p',id),krHuelle(krNotNorm(not),roh,'r',id),krDek(roh)]).then(function(x){
+    roh.fill(0);return {dek:x[2],kopf:{v:1,id:id,t:new Date().getTime(),p:x[0],r:x[1]}};});
+}
+function krRoh(kopf,geheim){ // Kennwort oder Notfallschlüssel -> Datenschlüssel (roh) oder null
+  var n=krNotNorm(geheim),erst=n.length===32;
+  function not(){return krAuspacken(n,kopf.r,'r',kopf.id);}
+  function kenn(){return krAuspacken(krPwNorm(geheim),kopf.p,'p',kopf.id);}
+  return (erst?not():kenn()).then(function(r){return r||!erst?r:kenn();});
+}
+// ---------- Ver- und Entschlüsseln ----------
+function krPack(bytes,art,z){
+  z=z||KR;
+  var k=krText(JSON.stringify(z.kopf)),v=new Uint8Array(13+k.length),iv=krZufall(12),i;
+  for(i=0;i<8;i++)v[i]=KR_MAGIC.charCodeAt(i);
+  new DataView(v.buffer).setUint32(8,k.length,true);v.set(k,12);v[12+k.length]=art;
+  return window.crypto.subtle.encrypt({name:'AES-GCM',iv:iv,additionalData:v},z.dek,bytes).then(function(c){
+    var d=new Uint8Array(c),o=new Uint8Array(v.length+12+d.length);o.set(v,0);o.set(iv,v.length);o.set(d,v.length+12);return o;});
+}
+function krKopf(b){
+  var n,k,i;if(!krIst(b))throw new Error('Das ist keine verschlüsselte Kassenbuch-Datei.');
+  n=new DataView(b.buffer,b.byteOffset,b.byteLength).getUint32(8,true);
+  if(n<50||n>5000||12+n+1+12+16>b.length)throw new Error('Die verschlüsselte Datei ist beschädigt.');
+  try{k=JSON.parse(new TextDecoder().decode(b.subarray(12,12+n)));}catch(e){throw new Error('Die verschlüsselte Datei ist beschädigt.');}
+  if(k.v!==1)throw new Error('Die Datei wurde mit einer neueren Programmversion verschlüsselt. Bitte dieses Programm aktualisieren.');
+  if(!k.id||!k.p||!k.r)throw new Error('Die verschlüsselte Datei ist beschädigt.');
+  i=12+n;return {kopf:k,art:b[i],aad:b.subarray(0,i+1),iv:b.subarray(i+1,i+13),daten:b.subarray(i+13)};
+}
+function krEntpack(b,dek){ // Promise
+  var x;try{x=krKopf(b);}catch(e){return Promise.reject(e);}
+  return window.crypto.subtle.decrypt({name:'AES-GCM',iv:x.iv,additionalData:x.aad},dek||KR.dek,x.daten).then(function(r){return new Uint8Array(r);},
+    function(){throw new Error('Die verschlüsselte Datei ist beschädigt oder wurde verändert.');});
+}
+// Datei öffnen: mit dem Schlüssel dieses Geräts, sonst nach dem Kennwort fragen. Ergebnis {bytes,dek,kopf,fremd} oder null (abgebrochen)
+function krOeffnen(b,o){
+  var x;try{x=krKopf(b);}catch(e){return Promise.reject(e);}
+  if(KR.an&&KR.kopf.id===x.kopf.id)return krEntpack(b).then(function(r){
+    if((x.kopf.t||0)>(KR.kopf.t||0))KR.kopf=x.kopf;   // Kennwort wurde auf einem anderen Gerät geändert
+    return {bytes:r,dek:KR.dek,kopf:KR.kopf,fremd:false};});
+  return krFragen(x.kopf,o).then(function(dek){if(!dek)return null;return krEntpack(b,dek).then(function(r){return {bytes:r,dek:dek,kopf:x.kopf,fremd:true};});});
+}
+// ---------- Ablage in der Browser-Datenbank ----------
+function krAblage(st,k,bytes,art,extra,cb){ // verschlüsselt speichern; nur der jeweils neueste Stand wird geschrieben
+  var f=st+'/'+k,nr=KR.nr[f]=(KR.nr[f]||0)+1;KR.offen++;
+  function ende(){KR.offen--;}
+  return krPack(bytes,art).then(function(p){
+    if(nr!==KR.nr[f]){ende();return;}
+    var o={krypt:p};for(var i in extra)if(extra.hasOwnProperty(i))o[i]=extra[i];
+    return new Promise(function(ok){idbPut(st,k,o,function(g){ende();mem=!g;if(cb)cb();ok();});});
+  },function(e){ende();mem=true;FS.err='Verschlüsseln fehlgeschlagen: '+(e&&e.message?e.message:e);updStatus();});
+}
+function krStand(){ // ersetzt die Notfall-Kopie im localStorage
+  KR.standNr++;if(KR.standLauf)return;KR.standLauf=true;
+  (function lauf(){var n=KR.standNr;krAblage('kv','standk',krText(JSON.stringify(S)),2,{ts:S._ts}).then(function(){if(n!==KR.standNr&&KR.an)lauf();else KR.standLauf=false;});})();
+}
+function vorMerken(js){ // Stand vor Import/Laden merken (für „Import rückgängig“)
+  if(KR.an){KR.vor=js;krAblage('kv','vork',krText(js),2,{});}
+  else localStorage.setItem(KEY+'.vorImport',js);
+}
+function vorLesen(){if(KR.an)return KR.vor;try{return localStorage.getItem(KEY+'.vorImport');}catch(e){return null;}}
+function vorWeg(){KR.vor=null;if(KR.an){KR.nr['kv/vork']=(KR.nr['kv/vork']||0)+1;idbDel('kv','vork');}try{localStorage.removeItem(KEY+'.vorImport');}catch(e){}}
+// Wurde in einem anderen Fenster umgestellt, darf dieses hier nicht mit dem alten Verfahren weiterspeichern
+function krTabOk(){
+  if(KR.fremdTab)return false;
+  var m=krMarke();
+  if(KR.an&&!m){try{localStorage.setItem(KR_MARKE,'1');}catch(e){}return true;}
+  if((KR.an&&m==='0')||(!KR.an&&m==='1')){
+    KR.fremdTab=true;alert('Die Verschlüsselung wurde in einem anderen Fenster umgestellt.\n\nDieses Fenster wird jetzt neu geladen. Bitte danach die letzte Eingabe prüfen.');location.reload();return false;
+  }
+  return true;
+}
+window.addEventListener('storage',function(e){if(e.key===KR_MARKE&&DB_READY&&!KR.umbau)krTabOk();});
+window.addEventListener('beforeunload',function(e){if(KR.an&&KR.offen>0&&!NATIVE&&!KR.fremdTab){e.preventDefault();e.returnValue='';}});
+// ---------- Start ----------
+function krStart(weiter){
+  var m=krMarke();
+  idbGet('kv','dbk',function(rec){
+    var klar=false;try{klar=!!localStorage.getItem(KEY);}catch(e){}
+    if(!rec||!rec.krypt){
+      if(m==='1'){try{localStorage.removeItem(KR_MARKE);}catch(e){}KR.hinweis='Die verschlüsselten Daten in diesem Programm fehlen (z. B. weil Websitedaten gelöscht wurden).';
+        if(!NATIVE)setTimeout(function(){alert(KR.hinweis+'\n\nBitte nichts neu eintragen, sondern den Sicherungsordner wählen oder „Sicherung laden“ benutzen.');},400);}
+      weiter();return;
+    }
+    if(m==='1'){los();return;}
+    if(m==='0'||klar){weiter();return;}   // unverschlüsselt; ein Rest vom abgebrochenen Umstellen stört nicht
+    idbGet('kv','db',function(db){if(db&&db.bytes)weiter();else los();});
+    function los(){
+      if(!krGeht()){$('main').innerHTML='<p style="padding:30px;color:#c62828">Die Daten sind verschlüsselt, aber dieser Browser kann sie nicht öffnen. Bitte einen aktuellen Chrome oder Edge verwenden.</p>';return;}
+      var x;try{x=krKopf(rec.krypt);}catch(e){alert('Die verschlüsselten Daten in diesem Programm sind beschädigt.\n\nBitte eine Sicherung laden.');weiter();return;}
+      krFragen(x.kopf,{titel:'Kassenbuch öffnen',text:'Die Daten dieses Kassenbuchs sind verschlüsselt.'}).then(function(dek){
+        KR.an=true;KR.dek=dek;KR.kopf=x.kopf;try{localStorage.setItem(KR_MARKE,'1');}catch(e){}
+        KR.start={rec:null,legacy:null};
+        var kaputt=false;
+        krEntpack(rec.krypt).then(function(b){KR.start.rec={bytes:b,ts:rec.ts};},function(){kaputt=true;})
+          .then(function(){return krPromGet('kv','standk');})
+          .then(function(s){return s&&s.krypt?krEntpack(s.krypt).then(function(b){KR.start.legacy=JSON.parse(new TextDecoder().decode(b));}).catch(function(){}):null;})
+          .then(function(){return krPromGet('kv','vork');})
+          .then(function(v){return v&&v.krypt?krEntpack(v.krypt).then(function(b){KR.vor=new TextDecoder().decode(b);}).catch(function(){}):null;})
+          .then(function(){return krResteWeg(rec.ts||0);})
+          .then(function(){
+            if(kaputt)setTimeout(function(){alert('Die verschlüsselte Datenbank in diesem Programm ist beschädigt.'+(KR.start.legacy?' Es wurde die Notfall-Kopie verwendet.':'')+'\n\nBitte die letzten Einträge prüfen und im Zweifel eine Sicherung laden.');},500);
+            weiter();});
+      });
+    }
+  });
+}
+// Klartext-Reste: nach abgebrochenem Umstellen löschen. Neuere Daten stammen von einer alten Programmversion -> behalten und melden
+function krResteWeg(ts){
+  return krPromGet('kv','db').then(function(d){
+    var o=null,t=0;try{o=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}
+    t=Math.max(o&&o._ts||0,d&&d.ts||0);
+    if(!o&&!d)return;
+    if(t>Math.max(ts,KR.start.legacy&&KR.start.legacy._ts||0)+1000){
+      var gem='';try{gem=localStorage.getItem(KR_MARKE+'.gemeldet')||'';localStorage.setItem(KR_MARKE+'.gemeldet',String(t));}catch(e){}
+      if(gem!==String(t))setTimeout(function(){alert('Achtung: Mit einer älteren Programmversion wurden Daten unverschlüsselt gespeichert ('+new Date(t).toLocaleString('de-DE')+').\n\nSie wurden nicht übernommen und nicht gelöscht. Bitte überall nur noch die aktuelle Version öffnen und Hilfe holen, falls dort Einträge gemacht wurden.');},700);return;}
+    idbDel('kv','db');try{localStorage.removeItem(KEY);localStorage.removeItem(KEY+'.vorImport');}catch(e){}
+  });
+}
+// ---------- Umstellen: Speicher des Programms ----------
+// ziel = {dek,kopf} (verschlüsseln bzw. Schlüssel wechseln) oder null (entschlüsseln). Erst schreiben und prüfen, dann Altes löschen.
+function krLokalUm(ziel){
+  flushNow();clearTimeout(saveTimer);KR.umbau=true;
+  var db=DB.export(),js=JSON.stringify(S),vor=vorLesen(),ts=S._ts||new Date().getTime(),altDek=KR.dek,altId=KR.an?KR.kopf.id:null;
+  function snaps(){return new Promise(function(ok){idbKeys('snaps',ok);}).then(function(ks){
+    return ks.reduce(function(p,k){return p.then(function(){return krPromGet('snaps',k);}).then(function(o){
+      if(!o)return;
+      var roh=o.krypt?(altId&&krKopf(o.krypt).kopf.id===altId?krEntpack(o.krypt,altDek):null):Promise.resolve(o.bytes||(o.json?krText(o.json):null)),art=o.krypt?krKopf(o.krypt).art:(o.bytes?1:2);
+      if(!roh)return;
+      return roh.then(function(b){if(!b)return;
+        if(ziel)return krPack(b,art,ziel).then(function(p2){return krPromPut('snaps',k,{t:o.t,krypt:p2});});
+        return krPromPut('snaps',k,art===1?{t:o.t,bytes:b}:{t:o.t,json:new TextDecoder().decode(b)});});
+    });},Promise.resolve());});}
+  function ende(){KR.umbau=false;}
+  var lauf;
+  // laufende ältere Ablagen verwerfen
+  ['kv/dbk','kv/standk','kv/vork','snaps/'+today()].forEach(function(f){KR.nr[f]=(KR.nr[f]||0)+1;});
+  if(ziel)lauf=krPack(db,1,ziel).then(function(p){return krPromPut('kv','dbk',{krypt:p,ts:ts});})
+    .then(function(){return krPromGet('kv','dbk');})
+    .then(function(r){return krEntpack(r.krypt,ziel.dek);})
+    .then(function(b){if(!krGleich(b,db))throw new Error('Die Kontrolle der verschlüsselten Daten ist fehlgeschlagen.');return krPack(krText(js),2,ziel);})
+    .then(function(p){return krPromPut('kv','standk',{krypt:p,ts:ts});})
+    .then(function(){return vor?krPack(krText(vor),2,ziel).then(function(p){return krPromPut('kv','vork',{krypt:p});}):null;})
+    .then(function(){
+      localStorage.setItem(KR_MARKE,'1');
+      KR.an=true;KR.dek=ziel.dek;KR.kopf=ziel.kopf;KR.vor=vor;
+      try{localStorage.removeItem(KEY);localStorage.removeItem(KEY+'.vorImport');}catch(e){}
+      idbDel('kv','db');return snaps();});
+  else lauf=krPromPut('kv','db',{bytes:db,ts:ts}).then(function(){return krPromGet('kv','db');})
+    .then(function(r){if(!r||!krGleich(r.bytes,db))throw new Error('Die Kontrolle der entschlüsselten Daten ist fehlgeschlagen.');return snaps();})
+    .then(function(){
+      try{localStorage.setItem(KEY,js);}catch(e){mem=true;}
+      try{if(vor)localStorage.setItem(KEY+'.vorImport',vor);}catch(e){}
+      localStorage.setItem(KR_MARKE,'0');
+      KR.an=false;KR.dek=null;KR.kopf=null;KR.vor=null;
+      idbDel('kv','dbk');idbDel('kv','standk');idbDel('kv','vork');});
+  return lauf.then(function(){ende();updStatus();updUndo();},function(e){ende();throw e;});
+}
+// ---------- Umstellen: Datei und Tagessicherungen im Ordner ----------
+function krOrdnerDa(){return NATIVE?NAT.bereit:!!(FS.dir&&FS.perm==='granted');}
+var KR_WARTET=null;
+function dateiFertig(fehler){if(!fehler)KR.wechsel=false;var w=KR_WARTET;KR_WARTET=null;if(w)w(fehler);}
+function dateiWechsel(){ // schreibt die Datei im neuen Format, die Datei im alten Format wird erst nach der Kontrolle gelöscht
+  KR.wechsel=true;
+  return new Promise(function(ok,no){
+    var uhr=setTimeout(function(){if(KR_WARTET){KR_WARTET=null;no(new Error('Das Speichern im Ordner dauert zu lange.'));}},30000);
+    KR_WARTET=function(f){clearTimeout(uhr);if(f)no(new Error(f));else ok();};
+    writeNow(false);
+  });
+}
+function natFrage(o){ // Anfrage an die .exe mit Antwort
+  return new Promise(function(ok,no){
+    var nr=++NAT_NR,uhr=setTimeout(function(){delete NAT_LADEN[nr];no(new Error('Das Programm antwortet nicht.'));},20000);
+    NAT_LADEN[nr]=function(b,f,m){clearTimeout(uhr);delete NAT_LADEN[nr];if(f)no(new Error(f));else ok(m||b);};
+    o.nr=nr;o.datei=SHOP.datei;nativePost(o);
+  });
+}
+function sichOrdner(){return FS.dir.getDirectoryHandle('Sicherungen',{create:true});}
+function sichListe(){
+  if(NATIVE)return natFrage({typ:'sich-liste'}).then(function(m){return m.namen||[];});
+  var re=new RegExp('^'+SHOP.datei+'_\\d{4}-\\d{2}-\\d{2}\\.(sqlite|kbs)$'),n=[];
+  return sichOrdner().then(function(sub){var it=sub.values();
+    function s(){return it.next().then(function(r){if(r.done)return n;if(re.test(r.value.name))n.push(r.value.name);return s();});}return s();});
+}
+function sichLesen(name){
+  if(NATIVE)return natFrage({typ:'sich-lesen',name:name}).then(function(m){return krVon64(m.b64);});
+  return sichOrdner().then(function(sub){return sub.getFileHandle(name);}).then(function(h){return h.getFile();}).then(function(f){return f.arrayBuffer();}).then(function(b){return new Uint8Array(b);});
+}
+function sichUm(alt,neu,bytes){ // neue Datei schreiben, zurücklesen, erst dann die alte löschen
+  if(NATIVE)return natFrage({typ:'sich-um',alt:alt,neu:neu,b64:b64(bytes)});
+  return sichOrdner().then(function(sub){return sub.getFileHandle(neu).then(function(){return null;},function(){return writeFile(sub,neu,bytes);})
+    .then(function(){return sichLesen(neu);}).then(function(b){
+      if(neu.slice(-4)==='.kbs'?!krIst(b):b.length<100)throw new Error('Kontrolle fehlgeschlagen: '+neu);
+      return sub.removeEntry(alt);});});
+}
+function krOrdnerUm(meld){ // alle Tagessicherungen auf den jetzigen Stand (verschlüsselt/unverschlüsselt) bringen; liefert Namen, die nicht gingen
+  var weg=KR.an?'.sqlite':'.kbs',neu=dbExt(),rest=[];
+  return sichListe().then(function(ns){
+    ns=ns.filter(function(n){return n.slice(-weg.length)===weg;});
+    return ns.reduce(function(p,n,i){return p.then(function(){
+      if(meld)meld('Tagessicherung '+(i+1)+' von '+ns.length+' …');
+      return sichLesen(n).then(function(b){
+        if(KR.an){if(String.fromCharCode.apply(null,b.subarray(0,15))!=='SQLite format 3')throw new Error('keine Datenbank');return krPack(b,1);}
+        return krEntpack(b,KR.altDek);
+      }).then(function(b){return sichUm(n,n.slice(0,-weg.length)+neu,b);}).catch(function(){rest.push(n);});
+    });},Promise.resolve());
+  }).then(function(){return rest;});
+}
+// nach einer abgebrochenen Umstellung liegen gebliebene lesbare Tagessicherungen verschlüsseln (nicht lesbare Dateien bleiben still liegen)
+function krNachholen(){
+  return sichListe().then(function(n){n=n.filter(function(x){return x.slice(-7)==='.sqlite';}).length;if(!n)return;
+    return krOrdnerUm().then(function(r){if(n>r.length)toast((n-r.length)+' ältere Tagessicherung'+(n-r.length===1?'':'en')+' verschlüsselt.');});}).catch(function(){});
+}
+function krRestText(r){return r.length?'\n\n'+r.length+' Tagessicherung'+(r.length===1?'':'en')+' im Ordner „Sicherungen“ konnte'+(r.length===1?'':'n')+' nicht umgewandelt werden und '+(r.length===1?'ist':'sind')+' unverändert:\n'+r.slice(0,8).join('\n')+(r.length>8?'\n…':''):'';}
+// ---------- Fenster ----------
+function krFenster(html){
+  var alt=$('krov');if(alt)document.body.removeChild(alt);
+  var ov=document.createElement('div');ov.id='krov';ov.innerHTML='<div class="mbox" role="dialog" aria-modal="true" aria-labelledby="krT">'+html+'</div>';document.body.appendChild(ov);return ov;
+}
+function krZu(){var o=$('krov');if(o)document.body.removeChild(o);}
+function krWarte(t){if($('krW'))$('krW').textContent=t;else krFenster('<h3 id="krT">Bitte warten</h3><p id="krW" role="status">'+esc(t)+'</p><p class="sm">Das Programm jetzt nicht schließen.</p>');}
+function krPwFeld(id,l,neu){return '<p><label for="'+id+'">'+l+'</label><input type="password" id="'+id+'" autocomplete="'+(neu?'new-password':'current-password')+'" spellcheck="false"></p>';}
+function krZeigen(ids){return '<p><label class="krk"><input type="checkbox" id="krS" data-f="'+ids+'"> Eingabe anzeigen</label></p>';}
+function krZeigenAn(){$('krS').onchange=function(){var a=this.getAttribute('data-f').split(','),i;for(i=0;i<a.length;i++)$(a[i]).type=this.checked?'text':'password';};}
+// fragt nach Kennwort oder Notfallschlüssel -> Datenschlüssel (oder null bei „Abbrechen“); roh=true liefert die Rohform zum Neuverpacken
+function krFragen(kopf,o){
+  o=o||{};
+  return new Promise(function(ok){
+    krFenster('<h3 id="krT">'+esc(o.titel||'Verschlüsselte Datei öffnen')+'</h3><p>'+esc(o.text||'')+'</p><form id="krF">'+krPwFeld('krP','Kennwort')+krZeigen('krP')+
+      '<p class="neg" id="krE" role="alert"></p><p class="sm">Kennwort vergessen? Dann hier den Notfallschlüssel eingeben (32 Zeichen, vom Ausdruck).</p>'+
+      '<div class="mbtn">'+(o.abbrechen?'<button type="button" class="btn alt" id="krC">Abbrechen</button> ':'')+'<button type="submit" class="btn green" id="krO">'+esc(o.knopf||'Öffnen')+'</button></div></form>');
+    krZeigenAn();$('krP').focus();
+    if($('krC'))$('krC').onclick=function(){krZu();ok(null);};
+    $('krF').onsubmit=function(e){
+      e.preventDefault();var p=$('krP').value;if(!p){$('krE').textContent='Bitte das Kennwort eingeben.';return;}
+      $('krO').disabled=true;$('krE').textContent='Wird geprüft …';
+      krRoh(kopf,p).then(function(roh){
+        if(!roh){$('krO').disabled=false;$('krE').textContent='Das Kennwort stimmt nicht. Bitte auch die Feststelltaste prüfen.';$('krP').select();return;}
+        if(o.roh){krZu();ok(roh);return;}
+        return krDek(roh).then(function(d){roh.fill(0);krZu();ok(d);});
+      }).catch(function(x){$('krO').disabled=false;$('krE').textContent='Nicht möglich: '+(x&&x.message?x.message:x);});
+    };
+  });
+}
+function krPwFehler(a,b){
+  if(a.length<12)return 'Das Kennwort braucht mindestens 12 Zeichen. Gut sind vier zufällige Wörter.';
+  if(/^(.)\1+$/.test(a)||/^(0?123456789|passwor|kennwort|kassenbuch)/i.test(a))return 'Dieses Kennwort ist zu leicht zu erraten.';
+  return a===b?'':'Die beiden Eingaben sind verschieden.';
+}
+function krBlatt(not){return 'NOTFALLSCHLÜSSEL FÜR DAS KASSENBUCH\r\n'+(S.firma||SHOP.ort)+' – '+SHOP.datei+'\r\nErstellt am '+new Date().toLocaleString('de-DE')+'\r\n\r\n'+not+'\r\n\r\nDamit lassen sich die verschlüsselten Daten öffnen, wenn das Kennwort vergessen wurde.\r\nSicher und getrennt vom Computer aufbewahren, solange die Kassendaten aufbewahrt werden müssen.\r\nWer diesen Schlüssel und die Daten hat, kann alles lesen.\r\n';}
+function krDrucken(not){
+  var f=document.createElement('iframe');f.style.cssText='position:fixed;width:0;height:0;border:0;left:-99px';document.body.appendChild(f);
+  var d=f.contentWindow.document;d.open();d.write('<html><head><title>Notfallschlüssel</title></head><body style="font:14pt Arial;white-space:pre-wrap"></body></html>');d.close();
+  d.body.textContent=krBlatt(not).replace(/\r/g,'');f.contentWindow.focus();f.contentWindow.print();setTimeout(function(){if(f.parentNode)document.body.removeChild(f);},60000);
+}
+// zeigt den Notfallschlüssel und lässt ihn bestätigen
+function krNotZeigen(not,knopf){
+  return new Promise(function(ok){
+    krFenster('<h3 id="krT">Notfallschlüssel aufbewahren</h3><p>Dieser Schlüssel öffnet die Daten, wenn das Kennwort vergessen wurde. Er wird <b>nur jetzt</b> angezeigt.</p><p class="krn" id="krN">'+not+'</p>'+
+      '<p><button type="button" class="btn alt" id="krD">Drucken</button> <button type="button" class="btn alt" id="krX">Als Datei speichern …</button></p>'+
+      '<p class="neg"><b>Gehen Kennwort und Notfallschlüssel verloren, kann niemand die Kassendaten mehr lesen, auch wir nicht.</b> Sie müssen aber jahrelang für das Finanzamt lesbar bleiben.</p>'+
+      '<p class="sm">Ausgedruckt an einem sicheren Ort aufbewahren, eine Datei auf einem USB-Stick, nicht auf diesem Computer.</p>'+
+      '<form id="krF"><p><label for="krL">Zur Kontrolle: die letzten vier Zeichen des Schlüssels</label><input type="text" id="krL" autocomplete="off" maxlength="6" style="width:110px"></p><p class="neg" id="krE" role="alert"></p>'+
+      '<div class="mbtn"><button type="button" class="btn alt" id="krC">Abbrechen</button> <button type="submit" class="btn green">'+esc(knopf)+'</button></div></form>');
+    $('krD').onclick=function(){krDrucken(not);};
+    $('krX').onclick=function(){saveFile('Notfallschluessel_'+SHOP.datei+'.txt','\ufeff'+krBlatt(not),'text/plain');};
+    $('krC').onclick=function(){krZu();ok(false);};
+    $('krF').onsubmit=function(e){e.preventDefault();if(krNotNorm($('krL').value)!==krNotNorm(not).slice(-4)){$('krE').textContent='Das stimmt nicht. Bitte vom Ausdruck oder aus der Datei ablesen.';return;}krZu();ok(true);};
+  });
+}
+function krBereit(){ // darf jetzt umgestellt werden?
+  if(!DB_READY)return 'Die Datenbank ist nicht verfügbar.';
+  if(NATIVE&&!NAT.bereit)return 'Die Datenbank-Datei im Programmordner ist noch nicht gelesen. Bitte das Kassenbuch neu öffnen.';
+  if(NAT.external||FS.external)return 'Die Datenbank wurde auf einem anderen Gerät geändert. Bitte das Kassenbuch zuerst neu öffnen.';
+  if(!NATIVE&&FS.dir&&FS.perm!=='granted')return 'Das Speichern im Ordner ist pausiert. Bitte zuerst „Fortsetzen“ wählen.';
+  return '';
+}
+function krFehler(e){krZu();updStatus();alert('Das hat nicht vollständig geklappt:\n'+(e&&e.message?e.message:e)+'\n\nEs wurden keine Daten gelöscht, die nicht vorher geprüft gespeichert waren. Die Verschlüsselung ist jetzt '+(KR.an?'eingeschaltet':'ausgeschaltet')+'.'+(KR.wechsel?' Die Datei im Ordner wird beim nächsten Speichern umgestellt.':''));}
+function krLog(t){if(typeof logChange==='function'){logChange('Einstellung','',0,'','','',t);}save();flushNow();}
+function krEinschalten(){
+  var f=krBereit();if(f){alert(f);return;}
+  krFenster('<h3 id="krT">Daten verschlüsseln</h3><p>Danach kann niemand die Kassendaten lesen, der nur die Datei oder den Computer in die Hand bekommt. Das Kennwort wird bei <b>jedem Öffnen</b> abgefragt.</p>'+
+    '<ul><li><b>Verschlüsselt werden:</b> die Datenbank, die Tagessicherungen und „Sicherung speichern“. Vorhandene unverschlüsselte Dateien im Ordner werden dabei ersetzt.</li>'+
+    '<li><b>Lesbar bleiben:</b> Excel, CSV, Drucke und Unterlagen für den Steuerberater, dazu Kopien, die du selbst angelegt hast.</li>'+
+    '<li>Vorher alle Geräte auf Version '+esc(APP_VERSION)+' bringen und das Kassenbuch auf den anderen Geräten schließen.</li></ul>'+
+    '<form id="krF">'+krPwFeld('krP','Neues Kennwort (mindestens 12 Zeichen)',1)+krPwFeld('krQ','Kennwort wiederholen',1)+krZeigen('krP,krQ')+'<p class="neg" id="krE" role="alert"></p>'+
+    '<div class="mbtn"><button type="button" class="btn alt" id="krC">Abbrechen</button> <button type="submit" class="btn green">Weiter</button></div></form>');
+  krZeigenAn();$('krP').focus();$('krC').onclick=krZu;
+  $('krF').onsubmit=function(e){
+    e.preventDefault();var pw=$('krP').value,x=krPwFehler(pw,$('krQ').value);if(x){$('krE').textContent=x;return;}
+    var not=krNotNeu();
+    krNotZeigen(not,'Jetzt verschlüsseln').then(function(j){
+      if(!j)return;
+      f=krBereit();if(f){alert(f);return;}
+      closePanel();krWarte('Die Daten werden verschlüsselt und geprüft …');
+      var rest=[];
+      return krNeu(pw,not).then(function(z){return krRoh(z.kopf,not).then(function(r){if(!r)throw new Error('Der Notfallschlüssel konnte nicht geprüft werden.');return krLokalUm(z);});})
+        .then(function(){krLog('Verschlüsselung der gespeicherten Daten eingeschaltet');
+          if(!krOrdnerDa())return;
+          krWarte('Die Datei im Ordner wird verschlüsselt …');
+          return dateiWechsel().then(function(){return krOrdnerUm(krWarte);}).then(function(r){rest=r;});})
+        .then(function(){krZu();updStatus();alert('Die Daten sind jetzt verschlüsselt.'+krRestText(rest)+'\n\nAb dem nächsten Öffnen wird das Kennwort abgefragt.');},krFehler);
+    });
+  };
+}
+function krAusschalten(){
+  var f=krBereit();if(f){alert(f);return;}
+  krFragen(KR.kopf,{titel:'Verschlüsselung ausschalten',text:'Datenbank und Sicherungen liegen danach wieder für jeden lesbar auf dem Gerät. Zur Bestätigung bitte das Kennwort eingeben.',abbrechen:true,knopf:'Ausschalten'}).then(function(d){
+    if(!d)return;
+    var rest=[];closePanel();krWarte('Die Verschlüsselung wird entfernt …');KR.altDek=KR.dek;
+    return krLokalUm(null).then(function(){krLog('Verschlüsselung der gespeicherten Daten ausgeschaltet');
+      if(!krOrdnerDa())return;
+      return dateiWechsel().then(function(){return krOrdnerUm(krWarte);}).then(function(r){rest=r;});})
+      .then(function(){KR.altDek=null;krZu();updStatus();alert('Die Verschlüsselung ist ausgeschaltet.'+krRestText(rest)+'\n\nVerschlüsselte Sicherungen, die du selbst gespeichert hast, brauchen weiter das Kennwort.');},function(e){KR.altDek=null;krFehler(e);});
+  });
+}
+function krKennwort(){
+  var f=krBereit();if(f){alert(f);return;}
+  krFragen(KR.kopf,{titel:'Kennwort ändern',text:'Zuerst bitte das bisherige Kennwort oder den Notfallschlüssel eingeben.',abbrechen:true,knopf:'Weiter',roh:true}).then(function(roh){
+    if(!roh)return;
+    krFenster('<h3 id="krT">Neues Kennwort</h3><form id="krF">'+krPwFeld('krP','Neues Kennwort (mindestens 12 Zeichen)',1)+krPwFeld('krQ','Kennwort wiederholen',1)+krZeigen('krP,krQ')+
+      '<p><label class="krk"><input type="checkbox" id="krR"> Auch einen neuen Notfallschlüssel erstellen (wenn der alte verloren ist)</label></p>'+
+      '<p class="sm">Ältere Sicherungen lassen sich außerhalb dieses Geräts weiter nur mit dem alten Kennwort oder dem alten Notfallschlüssel öffnen. Beides bitte aufheben. Hat jemand Fremdes das alte Kennwort, die Verschlüsselung besser aus- und mit neuem Kennwort wieder einschalten.</p>'+
+      '<p class="neg" id="krE" role="alert"></p><div class="mbtn"><button type="button" class="btn alt" id="krC">Abbrechen</button> <button type="submit" class="btn green">Kennwort ändern</button></div></form>');
+    krZeigenAn();$('krP').focus();$('krC').onclick=function(){roh.fill(0);krZu();};
+    $('krF').onsubmit=function(e){
+      e.preventDefault();var pw=$('krP').value,x=krPwFehler(pw,$('krQ').value);if(x){$('krE').textContent=x;return;}
+      var not=$('krR').checked?krNotNeu():null;
+      (not?krNotZeigen(not,'Kennwort ändern'):Promise.resolve(true)).then(function(j){
+        if(!j){roh.fill(0);return;}
+        krWarte('Das Kennwort wird geändert …');var id=KR.kopf.id;
+        return Promise.all([krHuelle(krPwNorm(pw),roh,'p',id),not?krHuelle(krNotNorm(not),roh,'r',id):KR.kopf.r]).then(function(h){
+          roh.fill(0);return krLokalUm({dek:KR.dek,kopf:{v:1,id:id,t:new Date().getTime(),p:h[0],r:h[1]}});
+        }).then(function(){krLog('Kennwort der Verschlüsselung geändert'+(not?', neuer Notfallschlüssel':''));if(krOrdnerDa())return dateiWechsel();})
+          .then(function(){krZu();toast('Das Kennwort ist geändert.');},krFehler);
+      });
+    };
+  });
+}
+function krPanelHtml(){
+  if(!DB_READY)return '';
+  var h='<div class="psec"><h4>Verschlüsselung</h4><p>';
+  if(!krGeht())return h+'<span class="pill off">Nicht verfügbar</span> Dieser Browser kann die Daten nicht verschlüsseln. Bitte einen aktuellen Chrome oder Edge verwenden.</p></div>';
+  if(KR.an)return h+'<span class="pill on">Eingeschaltet</span> Datenbank und Sicherungen sind verschlüsselt. Das Kennwort wird bei jedem Öffnen abgefragt.</p><p><button class="btn alt" id="pKrP">Kennwort ändern …</button> <button class="btn alt" id="pKrA">Ausschalten …</button></p>'+
+    '<p class="sm">Excel, CSV, Drucke und „SQLite herunterladen“ sind weiterhin für jeden lesbar.</p></div>';
+  return h+'<span class="pill off">Ausgeschaltet</span> Wer die Datei oder diesen Computer in die Hand bekommt, kann die Kassendaten lesen. Mit einem Kennwort lassen sie sich schützen.</p><p><button class="btn alt" id="pKrE">Daten verschlüsseln …</button></p></div>';
+}
+function krPanelBind(){if($('pKrE'))$('pKrE').onclick=krEinschalten;if($('pKrA'))$('pKrA').onclick=krAusschalten;if($('pKrP'))$('pKrP').onclick=krKennwort;}
+function krQuelleHinweis(){if(KR.quelleKr&&BOOT_NEU){KR.quelleKr=false;alert('Das bisherige Kassenbuch ist verschlüsselt und konnte deshalb nicht übernommen werden.\n\nBitte dort „Sicherung speichern“ wählen und die Datei hier mit „Sicherung laden“ öffnen.');}}
+// ---------- Datei im Ordner und Stand im Programm abgleichen (Start bzw. „Fortsetzen“) ----------
+function fsDatei(ext,dir){return (dir||FS.dir).getFileHandle(SHOP.datei+ext).then(function(h){return h.getFile();}).catch(function(e){if(e&&e.name==='NotFoundError')return null;throw e;});}
+function dateiLesen(ext){
+  if(NATIVE)return new Promise(function(ok,no){natLaden(SHOP.datei,function(b,f){if(f)no(new Error(f));else ok(b||null);},ext.slice(1));});
+  return fsDatei(ext).then(function(f){return f?f.arrayBuffer().then(function(b){return new Uint8Array(b);}):null;});
+}
+function dbStand(bytes){try{var t=openDb(bytes),x=t.exec("SELECT wert FROM info WHERE schluessel='gespeichert_ms'"),r=x.length?(+x[0].values[0][0]||0):0;t.close();return r;}catch(e){return -1;}}
+function dbAbgleich(){
+  var wo=NATIVE?'aus dem Programmordner':'aus dem Ordner „'+FS.dir.name+'“';
+  function fertig(){ // ab hier darf geschrieben werden
+    if(NATIVE){NAT.bereit=true;return Promise.resolve();}
+    return fsReadMtime().then(function(t){FS.knownMtime=t;});
+  }
+  function nehmen(b){
+    var ts=dbStand(b);if(ts<0){dateiGesperrt('Die Datenbank-Datei ist beschädigt oder keine Kassenbuch-Datenbank.');return;}
+    return fertig().then(function(){
+      var zuerst=false;try{zuerst=localStorage.getItem(KEY+'.dateiZuerst')==='1';localStorage.removeItem(KEY+'.dateiZuerst');}catch(e){}
+      if((NATIVE&&BOOT_NEU)||zuerst||ts>(S._ts||0)+1000){replaceDb(b,SHOP.datei+dbExt());toast('Datenbank-Datei '+SHOP.datei+dbExt()+' '+wo+' geladen.');}
+      else writeNow(false);
+    });
+  }
+  return dateiLesen('.kbs').then(function(k){
+    if(k)return krOeffnen(k,{titel:'Kassenbuch öffnen',text:'Die Datenbank '+wo+' ist verschlüsselt. Bitte das Kennwort eingeben, das auf dem anderen Gerät festgelegt wurde.',abbrechen:!NATIVE}).then(function(r){
+      if(!r){dateiGesperrt('Die verschlüsselte Datenbank wurde nicht geöffnet.');return;}
+      return (r.fremd?krLokalUm({dek:r.dek,kopf:r.kopf}):Promise.resolve()).then(function(){return nehmen(r.bytes);}).then(function(){return dateiLesen('.sqlite');}).then(function(alt){
+        if(!alt)return krNachholen();
+        setTimeout(function(){alert('Neben der verschlüsselten Datenbank liegt noch eine unverschlüsselte Datei:\n'+SHOP.datei+'.sqlite\n\nSie stammt wahrscheinlich von einem Gerät mit älterer Programmversion und wird nicht benutzt. Bitte alle Geräte aktualisieren. Wurden dort Einträge gemacht, die Datei nicht löschen, sondern Hilfe holen.');},800);
+      });
+    });
+    return dateiLesen('.sqlite').then(function(b){
+      if(!b)return fertig().then(function(){writeNow(false);krQuelleHinweis();});
+      if(!KR.an)return nehmen(b);
+      if(dbStand(b)<0)return nehmen(b);
+      if(confirm('Die Datenbank '+wo+' ist nicht verschlüsselt, dieses Gerät verschlüsselt aber.\n\nOK = Datei und Sicherungen dort jetzt verschlüsseln\nAbbrechen = Verschlüsselung auch auf diesem Gerät ausschalten')){
+        KR.wechsel=true;
+        return nehmen(b).then(function(){flushNow();return dateiWechsel();}).then(function(){return krOrdnerUm();}).then(function(r){if(r.length)alert('Die Datenbank ist verschlüsselt.'+krRestText(r));});
+      }
+      return krLokalUm(null).then(function(){return nehmen(b);});
+    });
+  }).catch(function(e){krZu();dateiGesperrt(e&&e.message?e.message:String(e));});
+}
+function dateiGesperrt(text){
+  if(NATIVE){natGesperrt(text);return;}
+  FS.external=true;FS.err=text+' Speichern im Ordner ist pausiert.';updStatus();
+  alert('Achtung: '+text+'\n\nDie Datei im Ordner „'+FS.dir.name+'“ bleibt unverändert. Neue Eingaben werden bis zum nächsten Öffnen nur in diesem Browser gespeichert.\n\nBitte das Kassenbuch neu öffnen. Kommt die Meldung wieder, die Datei nicht löschen, sondern Hilfe holen.');
 }
 
 // ---------- Ordner-Sicherung ----------
@@ -1985,23 +2444,24 @@ function b64(u8){var s='',i,C=0x8000;for(i=0;i<u8.length;i+=C)s+=String.fromChar
 function nativePost(o){try{window.chrome.webview.postMessage(o);}catch(e){}}
 if(NATIVE)window.chrome.webview.addEventListener('message',function(ev){
   var m=ev.data||{};
-  if(m.typ==='db-ok'){NAT.last=new Date();NAT.err='';updStatus();}
+  if(m.typ==='db-ok'){NAT.last=new Date();NAT.err='';updStatus();dateiFertig('');}
+  else if(m.typ==='antwort'){var af=NAT_LADEN[m.nr];if(af)af(null,m.fehler||'',m);}
   else if(m.typ==='db-load-ok')natGeladen(m);
-  else if(m.typ==='db-conflict'){NAT.external=true;NAT.err='Die Datenbank wurde auf einem anderen Gerät geändert. Speichern ist pausiert.';updStatus();if(!NAT.warned){NAT.warned=true;alert('Die Kassenbuch-Datei wurde auf einem anderen Gerät geändert.\n\nIhre bisherigen Eingaben sind noch im Programm. Bitte unter „Datenbank & Sicherung“ zuerst „SQLite-Datei herunterladen“ wählen. Danach schließen und das Kassenbuch neu öffnen, um den gemeinsamen Stand zu laden.');}}
+  else if(m.typ==='db-conflict'){NAT.external=true;NAT.err='Die Datenbank wurde auf einem anderen Gerät geändert. Speichern ist pausiert.';updStatus();dateiFertig(NAT.err);if(!NAT.warned){NAT.warned=true;alert('Die Kassenbuch-Datei wurde auf einem anderen Gerät geändert.\n\nIhre bisherigen Eingaben sind noch im Programm. Bitte unter „Datenbank & Sicherung“ zuerst „SQLite-Datei herunterladen“ wählen. Danach schließen und das Kassenbuch neu öffnen, um den gemeinsamen Stand zu laden.');}}
   else if(m.typ==='update-ok')toast('Update auf Version '+m.version+' installiert – das Kassenbuch wird neu geladen …');
   else if(m.typ==='exe-update-ready'){toast('Programmupdate wird installiert. Das Programm startet gleich neu.');}
   else if(m.typ==='exe-update-fehler'){UPD.busy=false;if(UPD.m)autoSet('exeversuch',UPD.m.version+'|'+today());UPD.err='Programmupdate nicht möglich: '+m.text;updPanelRefresh();toast('Programmupdate nicht möglich. Bitte Internetverbindung und Schreibrechte prüfen.');}
   else if(m.typ==='speichern-ok')toast('Gespeichert: '+m.pfad);
   else if(m.typ==='update-fehler'&&UPD.auto){UPD.err='Automatisches Update nicht möglich: '+m.text;if(UPD.m)showUpdBanner(UPD.m);updPanelRefresh();}
   else if(m.typ==='restore-ok'){autoSet('gesperrt',APP_VERSION);toast('Version '+m.version+' wiederhergestellt – das Kassenbuch wird neu geladen …');}
-  else if(/-fehler$/.test(m.typ||'')){NAT.err=m.text;updStatus();alert('Fehler: '+m.text);}
+  else if(/-fehler$/.test(m.typ||'')){NAT.err=m.text;updStatus();if(m.typ==='db-fehler'&&KR_WARTET){dateiFertig(m.text);return;}alert('Fehler: '+m.text);}
 });
 // Beim Start: liegt im Programmordner eine neuere Datenbank-Datei (z. B. von einem anderen Rechner)? Dann übernehmen.
-function natLaden(datei,cb){
+function natLaden(datei,cb,endung){
   // cb(bytes) = gelesen, cb(null) = Datei gibt es sicher nicht, cb(null,Fehlertext) = unklar, also nichts überschreiben
-  var nr=++NAT_NR,uhr=setTimeout(function(){fertig(null,'Die Datei '+datei+'.sqlite konnte nicht rechtzeitig gelesen werden.');},20000);
+  var nr=++NAT_NR,uhr=setTimeout(function(){fertig(null,'Die Datei '+datei+'.'+(endung||'sqlite')+' konnte nicht rechtzeitig gelesen werden.');},20000);
   function fertig(b,f){if(!NAT_LADEN[nr])return;delete NAT_LADEN[nr];clearTimeout(uhr);cb(b,f);}
-  NAT_LADEN[nr]=fertig;nativePost({typ:'db-load',nr:nr,datei:datei});
+  NAT_LADEN[nr]=fertig;nativePost({typ:'db-load',nr:nr,datei:datei,endung:endung||'sqlite'});
 }
 function natGeladen(m){
   var f=NAT_LADEN[m.nr],s,b,i;if(!f)return;
@@ -2013,24 +2473,11 @@ function natGeladen(m){
 function natGesperrt(text){
   if(BOOT_NEU)try{localStorage.setItem(KEY+'.dateiZuerst','1');}catch(e){}   // beim nächsten Start gilt weiter zuerst die Datei
   NAT.err=text+' Die Datei im Programmordner wird nicht überschrieben.';updStatus();
-  alert('Achtung: '+text+'\n\nDie Datei '+SHOP.datei+'.sqlite bleibt unverändert. Neue Eingaben werden bis zum nächsten Start nur im Programm gespeichert.\n\nBitte das Kassenbuch schließen und neu öffnen. Kommt die Meldung wieder, die Datei nicht löschen, sondern Hilfe holen.');
-}
-function nativeSync(){
-  natLaden(SHOP.datei,function(bytes,fehler){
-    if(fehler){natGesperrt(fehler);return;}
-    if(!bytes){NAT.bereit=true;writeNow(false);return;}
-    var ts=-1;
-    try{var tmp=openDb(bytes),x=tmp.exec("SELECT wert FROM info WHERE schluessel='gespeichert_ms'");ts=x.length?(+x[0].values[0][0]||0):0;tmp.close();}catch(e){ts=-1;}
-    if(ts<0){natGesperrt('Die Datenbank-Datei ist beschädigt oder keine Kassenbuch-Datenbank.');return;}
-    NAT.bereit=true;
-    var zuerst=false;try{zuerst=localStorage.getItem(KEY+'.dateiZuerst')==='1';localStorage.removeItem(KEY+'.dateiZuerst');}catch(e){}
-    if(BOOT_NEU||zuerst||ts>(S._ts||0)+1000){replaceDb(bytes,SHOP.datei+'.sqlite');toast('Datenbank-Datei '+SHOP.datei+'.sqlite aus dem Programmordner geladen.');}
-    else writeNow(false);
-  });
+  alert('Achtung: '+text+'\n\nDie Datei '+SHOP.datei+dbExt()+' bleibt unverändert. Neue Eingaben werden bis zum nächsten Start nur im Programm gespeichert.\n\nBitte das Kassenbuch schließen und neu öffnen. Kommt die Meldung wieder, die Datei nicht löschen, sondern Hilfe holen.');
 }
 function fsInit(){
   snapshot();
-  if(NATIVE){updStatus();nativeSync();return;}
+  if(NATIVE){updStatus();dbAbgleich();return;}
   if(!fsOk()){updStatus();return;}
   idbGet('kv','dir',function(h){
     if(!h){updStatus();return;}
@@ -2039,30 +2486,33 @@ function fsInit(){
   });
 }
 // beim Start / Fortsetzen: liegt im Ordner ein neuerer Stand (z. B. von einem anderen Rechner)? Dann übernehmen.
-function fsSyncFromFolder(){
-  FS.dir.getFileHandle(SHOP.datei+'.sqlite').then(function(fh){return fh.getFile();}).then(function(f){
-    FS.knownMtime=f.lastModified;
-    return f.arrayBuffer().then(function(b){
-      var bytes=new Uint8Array(b),ts=0;
-      try{var tmp=openDb(bytes),r=tmp.exec("SELECT wert FROM info WHERE schluessel='gespeichert_ms'");if(r.length)ts=+r[0].values[0][0]||0;tmp.close();}catch(e){ts=-1;}
-      if(ts>0&&ts>(S._ts||0)+1000){replaceDb(bytes,SHOP.datei+'.sqlite');toast('Neuerer Stand aus dem Ordner „'+FS.dir.name+'“ geladen.');}
-      else writeNow(false);
-    });
-  },function(){writeNow(false);});
-}
+function fsSyncFromFolder(){return dbAbgleich();}
 function fsPick(){
   if(!fsOk()){alert('Speichern in einen Ordner geht nur in Chrome oder Edge.\nIn diesem Browser: Datenbank im Browser + interne Tagessicherungen + „SQLite herunterladen“.');return;}
   window.showDirectoryPicker({id:'kassenbuch-'+SHOP.id,mode:'readwrite'}).then(function(h){
     FS.dir=h;FS.perm='granted';idbPut('kv','dir',h);updStatus();
-    h.getFileHandle(SHOP.datei+'.sqlite').then(function(fh){return fh.getFile();}).then(function(f){
-      FS.knownMtime=f.lastModified;
-      var dt=new Date(f.lastModified);
+    Promise.all([fsDatei('.kbs',h),fsDatei('.sqlite',h)]).then(function(x){
+      var f=x[0]||x[1],dt;KR.wechsel=false;FS.external=false;FS.err='';
+      if(!f){FS.knownMtime=null;writeNow(true);return;}
+      dt=new Date(f.lastModified);
       if(confirm('In diesem Ordner liegt schon eine Kassenbuch-Datenbank (zuletzt gespeichert am '+dt.toLocaleDateString('de-DE')+' um '+hhmm(dt)+').\n\nOK = diese Datenbank VERWENDEN (ersetzt die Daten in diesem Browser)\nAbbrechen = sie mit den Daten aus diesem Browser ÜBERSCHREIBEN'))
-        f.arrayBuffer().then(function(b){replaceDb(new Uint8Array(b),SHOP.datei+'.sqlite');toast('Datenbank aus dem Ordner übernommen.');});
-      else writeNow(true);
-    },function(){writeNow(true);});
+        return f.arrayBuffer().then(function(b){
+          b=new Uint8Array(b);
+          if(!x[0])return {bytes:b,fremd:false};
+          if(!krGeht())throw new Error('Dieser Browser kann verschlüsselte Dateien nicht öffnen.');
+          return krOeffnen(b,{text:'Die Datenbank in diesem Ordner ist verschlüsselt.',abbrechen:true});
+        }).then(function(r){
+          if(!r){fsLoesen();return;}
+          if(dbStand(r.bytes)<0)throw new Error('Die Datenbank-Datei ist beschädigt oder keine Kassenbuch-Datenbank.');
+          return (r.fremd?krLokalUm({dek:r.dek,kopf:r.kopf}):Promise.resolve()).then(function(){
+            FS.knownMtime=f.lastModified;KR.wechsel=!x[0]&&KR.an;replaceDb(r.bytes,SHOP.datei+dbExt());toast('Datenbank aus dem Ordner übernommen.');
+            if(KR.wechsel)return dateiWechsel().then(function(){return krOrdnerUm();}).then(function(q){if(q.length)alert('Die Datenbank im Ordner ist jetzt verschlüsselt.'+krRestText(q));});});
+        });
+      FS.knownMtime=null;KR.wechsel=!!(x[0]&&!KR.an)||!!(x[1]&&KR.an);writeNow(true);
+    }).catch(function(e){krZu();fsLoesen();alert('Der Ordner wird nicht verwendet, dort wurde nichts geändert:\n'+(e&&e.message?e.message:e));});
   },function(){});
 }
+function fsLoesen(){FS.dir=null;FS.perm='none';FS.knownMtime=null;idbDel('kv','dir');updStatus();}
 function fsResume(){
   if(!FS.dir)return;
   FS.dir.requestPermission({mode:'readwrite'}).then(function(p){
@@ -2073,7 +2523,7 @@ function fsResume(){
 }
 function fsReadMtime(){
   if(!FS.dir||FS.perm!=='granted')return Promise.resolve(null);
-  return FS.dir.getFileHandle(SHOP.datei+'.sqlite').then(function(fh){return fh.getFile();}).then(function(f){return f.lastModified;},function(){return null;});
+  return FS.dir.getFileHandle(SHOP.datei+dbExt()).then(function(fh){return fh.getFile();}).then(function(f){return f.lastModified;},function(){return null;});
 }
 function fsConflict(){
   FS.external=true;FS.err='Die Datenbank wurde auf einem anderen Gerät geändert. Speichern ist pausiert.';updStatus();
@@ -2111,44 +2561,58 @@ function writeFile(dir,name,bytes){
 }
 function prune(sub){
   var names=[],it=sub.values();
-  function step(){return it.next().then(function(r){if(r.done)return;if(new RegExp('^'+SHOP.datei+'_\\d{4}-\\d{2}-\\d{2}\\.sqlite$').test(r.value.name))names.push(r.value.name);return step();});}
+  function step(){return it.next().then(function(r){if(r.done)return;if(new RegExp('^'+SHOP.datei+'_\\d{4}-\\d{2}-\\d{2}\\.(sqlite|kbs)$').test(r.value.name))names.push(r.value.name);return step();});}
   return step().then(function(){names.sort();var ps=[];while(names.length>FILE_KEEP)ps.push(sub.removeEntry(names.shift()));return Promise.all(ps);});
 }
 var savePending=false;
 function autoSave(){clearTimeout(saveTimer);savePending=true;saveTimer=setTimeout(function(){writeNow(false);},NATIVE?300:2000);}
 // Offene Änderungen sofort schreiben. Die .exe ruft das beim Schließen auf und wartet auf das Speichern.
-function kbSchliessen(){if(!NATIVE||!DB_READY||!NAT.bereit)return 0;flushNow();if(NAT.external)return 2;if(!savePending)return 0;writeNow(false);return 1;}
+function kbSchliessen(){if(!NATIVE||!DB_READY||!NAT.bereit)return 0;flushNow();if(NAT.external)return 2;if(!savePending)return KR.dateiOffen?1:0;writeNow(false);return 1;}
 window.kbSchliessen=kbSchliessen;
 window.addEventListener('pagehide',kbSchliessen);
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')kbSchliessen();});
 function snapshot(){
   if(!DB_READY)return;
   var d=today();
-  idbPut('snaps',d,{t:new Date().getTime(),bytes:DB.export()},function(){
-    idbKeys('snaps',function(ks){ks.sort();while(ks.length>SNAP_KEEP)idbDel('snaps',ks.shift());});
-  });
+  function alt(){idbKeys('snaps',function(ks){ks.sort();while(ks.length>SNAP_KEEP)idbDel('snaps',ks.shift());});}
+  if(KR.an)krAblage('snaps',d,DB.export(),1,{t:new Date().getTime()},alt);
+  else idbPut('snaps',d,{t:new Date().getTime(),bytes:DB.export()},alt);
+}
+function natSchreiben(){
+  var nr=++KR.dateiNr;
+  if(!KR.an){KR.dateiOffen=false;nativePost({typ:'db',datei:SHOP.datei,endung:'sqlite',wechsel:KR.wechsel,b64:b64(DB.export())});return;}
+  KR.dateiOffen=true;   // kbSchliessen wartet, bis die verschlüsselte Fassung übergeben ist; ältere Fassungen werden verworfen
+  krPack(DB.export(),1).then(function(p){if(nr!==KR.dateiNr)return;KR.dateiOffen=false;nativePost({typ:'db',datei:SHOP.datei,endung:'kbs',wechsel:KR.wechsel,b64:b64(p)});},
+    function(e){KR.dateiOffen=false;NAT.err='Verschlüsseln fehlgeschlagen: '+(e&&e.message?e.message:e);updStatus();if(KR_WARTET)dateiFertig(NAT.err);else alert(NAT.err);});
 }
 function writeNow(manual){
+  if(KR.fremdTab)return;
   flushNow();snapshot();clearTimeout(saveTimer);savePending=false;
-  if(NATIVE){if(!DB_READY||!NAT.bereit)return;if(NAT.external){if(manual)alert(NAT.err+'\n\nBitte die eigenen Eingaben zuerst als SQLite-Datei herunterladen und anschließend neu öffnen.');return;}nativePost({typ:'db',datei:SHOP.datei,b64:b64(DB.export())});if(manual)toast('Gespeichert: '+SHOP.datei+'.sqlite im Programmordner.');return;}
+  if(NATIVE){if(!DB_READY||!NAT.bereit)return;if(NAT.external){if(manual)alert(NAT.err+'\n\nBitte die eigenen Eingaben zuerst als SQLite-Datei herunterladen und anschließend neu öffnen.');return;}natSchreiben();if(manual)toast('Gespeichert: '+SHOP.datei+dbExt()+' im Programmordner.');return;}
   if(!FS.dir||FS.perm!=='granted'){updStatus();if(manual&&FS.dir)fsResume();return;}
   if(FS.external){if(manual)alert(FS.err+'\n\nBitte die eigenen Eingaben zuerst als SQLite-Datei herunterladen und anschließend neu öffnen.');return;}
   if(FS.busy){autoSave();return;}
   FS.busy=true;
-  var bytes=DB.export();
-  fsReadMtime().then(function(t){
-    if(FS.knownMtime!==null&&t!==null&&t>FS.knownMtime){FS.knownMtime=t;fsConflict();throw new Error('Externe Änderung erkannt.');}
-    return writeFile(FS.dir,SHOP.datei+'.sqlite',bytes);
+  var bytes=DB.export(),ext=dbExt(),wechsel=KR.wechsel;
+  (KR.an?krPack(bytes,1):Promise.resolve(bytes)).then(function(p){bytes=p;return Promise.all([fsReadMtime(),ext==='.sqlite'&&!wechsel?fsDatei('.kbs'):null]);}).then(function(x){
+    var t=x[0];
+    if(x[1]||(FS.knownMtime!==null&&t!==null&&t>FS.knownMtime)){if(t!==null)FS.knownMtime=t;fsConflict();throw new Error('Externe Änderung erkannt.');}
+    return writeFile(FS.dir,SHOP.datei+ext,bytes);
+  }).then(function(){
+    if(!wechsel)return;   // Umstellung: neue Datei zurücklesen, erst dann die Datei im alten Format löschen
+    return fsDatei(ext).then(function(f){return f.arrayBuffer();}).then(function(b){
+      if(!krGleich(new Uint8Array(b),bytes))throw new Error('Die Kontrolle der neuen Datei ist fehlgeschlagen.');
+      return FS.dir.removeEntry(SHOP.datei+(ext==='.kbs'?'.sqlite':'.kbs')).catch(function(e){if(!e||e.name!=='NotFoundError')throw e;});});
   }).then(function(){return fsReadMtime();}).then(function(t){
     if(t!==null)FS.knownMtime=t;
     return FS.dir.getDirectoryHandle('Sicherungen',{create:true});
   }).then(function(sub){
-    return writeFile(sub,SHOP.datei+'_'+today()+'.sqlite',bytes).then(function(){return prune(sub);});
+    return writeFile(sub,SHOP.datei+'_'+today()+ext,bytes).then(function(){return prune(sub);});
   }).then(function(){
-    FS.busy=false;FS.last=new Date();FS.err='';updStatus();
-    if(manual)toast('Gespeichert: '+SHOP.datei+'.sqlite + Tagessicherung in „'+FS.dir.name+'“.');
+    FS.busy=false;FS.last=new Date();FS.err='';updStatus();if(wechsel)dateiFertig('');
+    if(manual)toast('Gespeichert: '+SHOP.datei+ext+' + Tagessicherung in „'+FS.dir.name+'“.');
   },function(e){
-    FS.busy=false;
+    FS.busy=false;if(wechsel)dateiFertig(e&&e.message?e.message:String(e));
     if(FS.external){updStatus();return;}
     if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')){FS.perm='prompt';armAutoResume();}
     FS.err='Speichern im Ordner fehlgeschlagen: '+(e&&e.message?e.message:e);updStatus();
@@ -2156,17 +2620,23 @@ function writeNow(manual){
 }
 function downloadDb(){
   if(!DB_READY){alert('Die Datenbank ist nicht verfügbar.');return;}
+  if(KR.an&&!confirm('Diese Datei wird UNVERSCHLÜSSELT gespeichert, z. B. für eine Prüfung oder andere Programme. Jeder kann sie lesen.\n\nTrotzdem speichern? (Verschlüsselt geht es mit „Sicherung speichern“.)'))return;
   flushNow();saveFile(SHOP.datei+'_'+today()+'.sqlite',DB.export(),'application/x-sqlite3');
 }
 function restoreSnap(d){
   idbGet('snaps',d,function(o){
     if(!o){alert('Diese Sicherung gibt es nicht mehr.');return;}
+    if(o.krypt){krOeffnen(o.krypt,{text:'Diese Tagessicherung wurde mit einem anderen Schlüssel gespeichert.',abbrechen:true}).then(function(r){
+      if(r)restoreSnap2(d,krKopf(o.krypt).art===1?{t:o.t,bytes:r.bytes}:{t:o.t,json:new TextDecoder().decode(r.bytes)});},function(e){krZu();alert('Die Sicherung konnte nicht geöffnet werden.\n('+(e&&e.message?e.message:e)+')');});return;}
+    restoreSnap2(d,o);
+  });
+}
+function restoreSnap2(d,o){
     if(!confirm('Interne Sicherung vom '+d.split('-').reverse().join('.')+' ('+hhmm(new Date(o.t))+' Uhr) wiederherstellen?\n\nDie aktuellen Daten werden dadurch ersetzt (mit „Import rückgängig“ wiederherstellbar).'))return;
     closePanel();
     if(o.bytes){replaceDb(o.bytes,'Sicherung');}
-    else{try{localStorage.setItem(KEY+'.vorImport',JSON.stringify(S));}catch(e){}S=JSON.parse(o.json);if(!S.cats)S.cats=[];save();navYear=null;go('start');}
+    else{try{vorMerken(JSON.stringify(S));}catch(e){}S=JSON.parse(o.json);if(!S.cats)S.cats=[];save();navYear=null;go('start');}
     toast('Sicherung vom '+d.split('-').reverse().join('.')+' wiederhergestellt.');
-  });
 }
 
 // ---------- Anzeige ----------
@@ -2174,7 +2644,7 @@ function updStatus(){
   var dot=$('dbDot');if(!dot)return;
   var c='off',t='SQLite-Datenbank im Browser gespeichert (kein Ordner gewählt)';
   if(!DB_READY){c='warn';t='Datenbank nicht verfügbar – Daten nur im Browser';}
-  else if(NATIVE){c=NAT.err?'warn':'on';t=NAT.err?NAT.err:('Datenbank-Datei '+SHOP.datei+'.sqlite im Programmordner'+(NAT.last?' – zuletzt gespeichert '+hhmm(NAT.last)+' Uhr':''));}
+  else if(NATIVE){c=NAT.err?'warn':'on';t=NAT.err?NAT.err:((KR.an?'Verschlüsselte ':'')+'Datenbank-Datei '+SHOP.datei+dbExt()+' im Programmordner'+(NAT.last?' – zuletzt gespeichert '+hhmm(NAT.last)+' Uhr':''));}
   else if(FS.dir&&FS.perm==='granted'){c=FS.err?'warn':'on';t=FS.err?FS.err:('SQLite-Datenbank im Ordner „'+FS.dir.name+'“'+(FS.last?' – zuletzt gespeichert '+hhmm(FS.last)+' Uhr':''));}
   else if(FS.dir){c='warn';t='Speichern im Ordner pausiert – hier klicken und „Fortsetzen“ wählen';}
   dot.className='dot '+c;$('bDb').title=t;
@@ -2189,20 +2659,21 @@ function renderPanel(){
     var c1=q('SELECT (SELECT count(*) FROM monate),(SELECT count(*) FROM buchungen),(SELECT count(*) FROM notizen)')[0];
     info='<p>Die Daten liegen in einer <b>SQLite-Datenbank</b>: '+c1[0]+' Monate, '+c1[1]+' Buchungen, '+c1[2]+' Notizen. Sie wird im Browser gespeichert'+(NATIVE?' und automatisch als Datei im Programmordner.':(FS.dir&&FS.perm==='granted'?' und zusätzlich als Datei im Ordner.':'.'))+'</p>';
   }else info='<p class="neg">Die Datenbank ist in diesem Browser nicht verfügbar – die Daten werden nur im Browser gespeichert.</p>';
-  if(NATIVE)st='<span class="pill on">Automatisch</span> Das Programm speichert die Datenbank bei jeder Änderung als <b>'+SHOP.datei+'.sqlite</b> im Programmordner, dazu eine Sicherung pro Tag im Unterordner „Sicherungen“'+(NAT.last?' · zuletzt '+hhmm(NAT.last)+' Uhr':'')+'. <button class="btn alt" id="pOrdner">Programmordner öffnen</button>';
+  if(NATIVE)st='<span class="pill on">Automatisch</span> Das Programm speichert die Datenbank bei jeder Änderung als <b>'+SHOP.datei+dbExt()+'</b> im Programmordner, dazu eine Sicherung pro Tag im Unterordner „Sicherungen“'+(NAT.last?' · zuletzt '+hhmm(NAT.last)+' Uhr':'')+'. <button class="btn alt" id="pOrdner">Programmordner öffnen</button>';
   else if(!fsOk())st='<span class="pill warn">Nicht verfügbar</span> Dieser Browser kann nicht selbst in einen Ordner speichern (nur Chrome und Edge). Die Datenbank im Browser und die Tagessicherungen laufen trotzdem.';
   else if(!FS.dir)st='<span class="pill off">Kein Ordner gewählt</span> Wähle einmal einen Ordner (z. B. USB-Stick, Netzlaufwerk oder OneDrive). Danach liegt die Datenbank dort als Datei und wird bei jeder Änderung gespeichert.';
   else if(FS.perm!=='granted')st='<span class="pill warn">Pausiert</span> Ordner „'+esc(FS.dir.name)+'“ – der Browser möchte die Erlaubnis bestätigt haben. <button class="btn green" id="pResume">Fortsetzen</button>';
   else st='<span class="pill on">Aktiv</span> Ordner „<b>'+esc(FS.dir.name)+'</b>“'+(FS.last?' · zuletzt gespeichert '+hhmm(FS.last)+' Uhr':' · wird gleich gespeichert')+(FS.err?'<br><span class="neg">'+esc(FS.err)+'</span>':'');
   h='<div class="mbox"><h3>Datenbank &amp; Sicherung</h3>'+info+
     '<div class="psec"><h4>Datenbank-Datei in einem Ordner</h4><p>'+st+'</p>'+
-    '<p class="sm">Im Ordner liegen dann <b>'+SHOP.datei+'.sqlite</b> (immer der aktuelle Stand) und im Unterordner <b>Sicherungen</b> eine Datei pro Tag (die letzten '+FILE_KEEP+' Tage). Liegt dort beim Start ein neuerer Stand (z. B. von einem anderen Rechner), wird er übernommen.</p>'+
+    '<p class="sm">Im Ordner liegen dann <b>'+SHOP.datei+dbExt()+'</b> (immer der aktuelle Stand) und im Unterordner <b>Sicherungen</b> eine Datei pro Tag (die letzten '+FILE_KEEP+' Tage). Liegt dort beim Start ein neuerer Stand (z. B. von einem anderen Rechner), wird er übernommen.</p>'+
     '<p>'+(fsOk()?'<button class="btn alt" id="pPick">'+(FS.dir?'Anderen Ordner wählen …':'Ordner wählen …')+'</button> ':'')+
       (FS.dir&&FS.perm==='granted'?'<button class="btn alt" id="pNow">Jetzt speichern</button> ':'')+
       (FS.dir?'<button class="btn alt" id="pForget">Ordner nicht mehr verwenden</button>':'')+'</p></div>'+
     '<div class="psec"><h4>SQLite-Datei</h4><p class="sm">Tabellen: monate, buchungen, notizen, spalten, feiertage, zuordnungen · Auswertungen: v_tageswerte, v_monatswerte, v_buchungen. Lesbar z. B. mit „DB Browser for SQLite“, Excel (Power Query) oder Python.</p>'+
     '<p><button class="btn alt" id="pDown">SQLite herunterladen</button> <button class="btn alt" id="pOpen">SQLite-Datei öffnen …</button></p>'+
     (DB_READY?'<p class="sm">Eigene Abfrage (nur lesen):</p><p><input id="pSql" type="text" value="SELECT * FROM v_monatswerte" style="width:72%;padding:6px 8px;border:1px solid #d9c3cf;border-radius:6px;font:12px Consolas,monospace;color:#6f1240"> <button class="btn alt" id="pRun">Ausführen</button></p><div id="pRes" class="sm"></div>':'')+'</div>'+
+    krPanelHtml()+
     updPanelHtml()+
     '<div class="psec"><h4>Interne Tagessicherungen (im Browser, automatisch)</h4><div id="pSnaps" class="sm">wird geladen …</div></div>'+
     '<div class="mbtn"><button class="btn green" id="pClose">Schließen</button></div></div>';
@@ -2215,7 +2686,7 @@ function renderPanel(){
   $('pDown').onclick=downloadDb;
   $('pOpen').onclick=function(){$('fDb').click();};
   $('pClose').onclick=closePanel;
-  updPanelBind();
+  updPanelBind();krPanelBind();
   if($('pRun'))$('pRun').onclick=function(){
     var sql=$('pSql').value,box=$('pRes');
     if(!/^\s*(select|with|pragma)\b/i.test(sql)){box.innerHTML='<span class="neg">Nur Abfragen (SELECT) sind hier erlaubt.</span>';return;}
@@ -2396,7 +2867,7 @@ function doExport(o){
 // Die App prüft bei jedem Öffnen und installiert von allein (siehe AUTO), sonst zeigt sie einen Hinweis. Beim Aktualisieren wird die Kassenbuch-Datei
 // selbst ersetzt (Chrome/Edge: einmal die Datei auswählen, danach automatisch); die alte Version wird vorher gesichert.
 // Die Daten bleiben unberührt – sie liegen in der Datenbank, nicht in der HTML-Datei.
-var APP_VERSION='2026.12.27';
+var APP_VERSION='2026.12.28';
 var UPDATE_URL_STANDARD='https://christiank303.github.io/kassenbuch-updates/';          // feste Standard-Adresse (kann im Bedienfeld überschrieben werden)
 var UPD={m:null,base:'',err:'',checked:0,busy:false};
 function updUrl(){var u='';try{u=localStorage.getItem('kassenbuch.update.url')||'';}catch(e){}return u||UPDATE_URL_STANDARD;}
@@ -2442,7 +2913,7 @@ function autoSet(n,v){try{var k='kassenbuch.update.'+SHOP.id+'.'+n;if(v)localSto
 function autoAn(){return autoGet('auto')!=='aus';}
 function updateReady(){
   if(UPD.busy||!DB_READY||mem||FS.busy||savePending||(NATIVE&&!NAT.bereit))return false;
-  if($('entov')||$('mapov')||$('dbPanel')||$('stbPanel')||$('hilfeov'))return false;
+  if($('krov')||KR.umbau||$('entov')||$('mapov')||$('dbPanel')||$('stbPanel')||$('hilfeov'))return false;
   var a=document.activeElement;
   return !(a&&/^(INPUT|TEXTAREA)$/.test(a.tagName)&&a.value!==a.defaultValue);
 }
@@ -2591,6 +3062,7 @@ function restorePrevVersion(){
   perm.then(function(p){
     idbGet('kv','appbackup',function(b){
       if(!b){alert('Es ist keine vorige Version gespeichert.');return;}
+      if(KR.an&&String(b.version)<KR_AB){alert('Die vorige Version '+b.version+' kann verschlüsselte Daten nicht öffnen.\n\nBitte zuerst unter „Datenbank & Sicherung“ die Verschlüsselung ausschalten.');return;}
       if(!confirm('Vorige Version '+b.version+' wiederherstellen?\nDie Kassenbuch-Datei wird ersetzt und neu geladen. Deine Daten bleiben erhalten.'))return;
       if(p!=='granted'){dlFile(b.name||currentFileName(),b.text,'text/html');alert('Die vorige Version wurde heruntergeladen. Bitte die Kassenbuch-Datei damit ersetzen.');return;}
       UPD.handle.createWritable().then(function(w){return w.write(b.text).then(function(){return w.close();});})
@@ -2627,35 +3099,61 @@ function updPanelRefresh(){if($('dbPanel'))renderPanel();}
 // nur:'n' = nur normales Kassenbuch, nur:'s' = nur Steuer-Version; ort = Thema, das passend zur Stelle zuerst aufgeht
 // ====================================================================
 var HILFE=[
+ {g:'Erste Schritte'},
+ {ort:'start',t:'So ist das Kassenbuch aufgebaut',h:'<p><b>Oben</b> stehen die Knöpfe. Darunter liegen die Reiter: „Übersicht“, dann die Jahre und Monate.</p><p><b>Übersicht:</b> Kassenstand, Umsatz und Kunden auf einen Blick, darunter eine Zeile je Monat und ein Diagramm. Hier steht auch der Firmenname, der auf Ausdrucken erscheint.</p><p><b>Monatsblatt:</b> eine Zeile je Tag. Links die Umsätze, in der Mitte die Auswertung und die Kundenzahlen, rechts die Kasse mit dem Kassenstand. Ganz unten steht die Summe.</p><table><tr><td><b>Weiße Felder</b></td><td>hier wird eingetragen</td></tr><tr><td><b>Graue und rosa Spalten</b></td><td>rechnet das Programm selbst</td></tr><tr><td><b>Gelbe Zeile</b></td><td>heute</td></tr><tr><td><b>Rosa Zeile</b></td><td>Feiertag</td></tr><tr><td><b>Graue Zeile</b></td><td>Wochenende</td></tr><tr><td><b>Rote Zahl</b></td><td>Minusbetrag</td></tr></table><p>Einen Speichern-Knopf gibt es nicht. Jede Eingabe wird sofort gespeichert.</p>'},
+ {t:'Zum ersten Mal anfangen',h:'<ol><li><b>Gibt es schon ein Kassenbuch in Excel?</b> Dann oben „Import …“ wählen und die Datei einlesen. Danach Kassenstand und einige Tage mit der alten Datei vergleichen.</li><li><b>Sonst</b> das Bargeld in der Kasse zählen und „+ Neuer Eintrag“ klicken. Das Programm fragt nach dem <b>Anfangsbestand</b>. Das ist das Geld, das vor dem ersten Eintrag in der Kasse liegt.</li><li>In der Übersicht den <b>Firmennamen</b> prüfen.</li><li><b>Im Browser:</b> unter „Datenbank &amp; Sicherung“ einen Ordner für die automatische Sicherung wählen. Das Windows-Programm sichert von allein.</li><li>Den ersten Tag eintragen und den Kassenstand mit dem Geld in der Kasse vergleichen.</li></ol>'},
+ {t:'Was jeden Tag, jeden Monat und jedes Jahr zu tun ist',h:'<p><b>Jeden Tag nach Ladenschluss</b></p><ol><li>Tagesabschluss an der Kasse machen.</li><li>„+ Neuer Eintrag“ öffnen und den Tag eintragen.</li><li>Bargeld zählen und mit dem Kassenstand vergleichen.</li></ol><p><b>Am Monatsende</b></p><ol><li>Fehlende Tage nachtragen und auffällige Kassenstände klären.</li><li>Bankeinzahlungen mit den Kontoauszügen vergleichen.</li><li>Den Monat drucken oder ausgeben, eine Sicherung auf einen USB-Stick speichern.</li><li>In der Steuer-Version den Monat festschreiben, danach Prüfwerte und Steuerberater-Paket speichern.</li></ol><p><b>Zum Jahreswechsel</b></p><ol><li>Dezember fertig machen und den Kassenbestand zählen.</li><li>„+ Neues Jahr“ anlegen. Der Kassenstand wird übernommen.</li><li>Eine Sicherung des alten Jahres getrennt aufheben.</li></ol>'},
+ {t:'Schnell bedienen mit Tastatur und Maus',h:'<table><tr><td><b>F1</b></td><td>öffnet diese Hilfe</td></tr><tr><td><b>Enter</b></td><td>springt im geführten Eintrag zum nächsten Feld</td></tr><tr><td><b>Tabulator</b></td><td>springt im Monatsblatt zum nächsten Feld</td></tr><tr><td><b>Rechtsklick</b></td><td>Kommentar zu einem Feld schreiben oder ändern</td></tr><tr><td><b>Doppelklick</b></td><td>auf eine Spaltenüberschrift: umbenennen</td></tr></table><p>Beträge gehen mit Komma: <b>12,50</b>. Auch <b>1.250,00</b> und <b>1250</b> werden verstanden. Das €-Zeichen ist nicht nötig.</p>'},
  {g:'Jeden Tag'},
- {ort:'start',t:'Einen Tag eintragen',h:'<ol><li>Oben auf <b>„+ Neuer Eintrag“</b> klicken. Vorgeschlagen wird der Tag nach dem letzten Eintrag.</li><li>Datum prüfen. Wer will, wählt hier den Tagesabschluss aus JTL-POS als PDF.</li><li>Umsätze, Kunden und Kasse eintragen. Felder ohne Wert leer lassen, mit <b>Enter</b> geht es zum nächsten Feld.</li><li>Auf Wunsch die Kasse zählen.</li><li>Prüfen und <b>„Eintrag speichern“</b> klicken.</li></ol><p>Alle Beträge hier <b>ohne Minus</b> eintragen. Was aus der Kasse geht, zieht das Programm selbst ab.</p><p>Gibt es für den Tag schon Werte, werden sie angezeigt und können geändert werden.</p>'},
- {ort:'monat',t:'Werte direkt im Monatsblatt ändern',h:'<p>Oben den Monat anklicken und in das weiße Feld schreiben. Graue und rosa Spalten rechnen von allein. Gespeichert wird sofort, einen Speichern-Knopf gibt es nicht.</p><p><b>Wichtig:</b> Im Monatsblatt müssen Auszahlungen mit <b>Minus</b> eingetragen werden, zum Beispiel <b>-50,00</b>. Das gilt für Entnahme, Bankeinzahlung, Kartenzahlung, Reklamation und Rabatt.</p><p>Farben: gelb = heute, rosa = Feiertag, grau = Wochenende.</p>'},
- {ort:'eintrag',t:'Was gehört in welche Kassenspalte?',h:'<table><tr><td><b>Bankeinzahlung</b></td><td>Bargeld, das zur Bank gebracht wird</td></tr><tr><td><b>Entnahme Chef</b></td><td>nur Geld, das der Chef privat entnimmt</td></tr><tr><td><b>Sonstige Entnahme</b></td><td>anderes Geld, das aus der Kasse geht</td></tr><tr><td><b>Karten-zahlung</b></td><td>was Kunden mit Karte bezahlt haben (liegt nicht in der Kasse)</td></tr><tr><td><b>Überschuss</b></td><td>mehr Geld in der Kasse, als im Kassenbuch steht</td></tr></table><p>Die Umsätze werden immer voll eingetragen, auch wenn mit Karte bezahlt wurde. Die Kartenzahlung wird danach vom Kassenstand abgezogen.</p>'},
- {nur:'s',t:'Zusätzliche Kassenspalten der Steuer-Version',h:'<table><tr><td><b>Einlage / Wechselgeld</b></td><td>Geld, das in die Kasse gelegt wird</td></tr><tr><td><b>Bar-Ausgabe (Beleg)</b></td><td>bar bezahlte Ausgabe; ohne Belegnummer und Zweck wird sie nicht gespeichert</td></tr><tr><td><b>Kassendifferenz</b></td><td>Unterschied zwischen gezähltem Geld und Kassenbuch</td></tr></table>'},
- {t:'Tagesabschluss aus JTL-POS übernehmen',h:'<ol><li><b>„+ Neuer Eintrag“</b> öffnen und im ersten Schritt <b>„JTL-Tagesabschluss (PDF) wählen …“</b> klicken.</li><li>Übernommen werden Datum, Kartenzahlung, Kunden (Bons) und Entnahmen.</li><li>Entnahmen landen unter „Bankeinzahlung“. War es eine Privatentnahme, das gleich in der Anzeige umstellen.</li><li>Die Umsätze je Warengruppe von Hand eintragen. Das Programm zeigt, wie viel vom JTL-Umsatz noch fehlt.</li></ol><p>Steht dort ein Hinweis in Rot, bitte lesen. Das Programm übernimmt dann etwas nicht von allein.</p>'},
- {t:'Kasse zählen',h:'<p>Im geführten Eintrag kommt der Schritt <b>„Kasse zählen“</b>. Dort die Anzahl der Scheine und Münzen eintragen. Das Programm rechnet zusammen und vergleicht mit dem Kassenbuch.</p><p>Stimmt es nicht, zuerst prüfen: Fehlt eine Bankeinzahlung oder Kartenzahlung? Ist ein Betrag vertippt? Erst danach die Differenz buchen.</p>'},
- {t:'Kommentar oder Notiz dazuschreiben',h:'<p><b>Kommentar zu einem Betrag:</b> Rechtsklick auf das Feld im Monatsblatt. Felder mit Kommentar haben oben rechts eine kleine Ecke. Zum Lesen die Maus darüber halten.</p><p><b>Notiz zum ganzen Tag:</b> letzte Spalte im Monatsblatt.</p><p><b>Datenschutz:</b> Bitte keine Namen, Telefonnummern oder Adressen von Kunden eintragen. Besser die Auftrags- oder Belegnummer.</p>'},
+ {ort:'start',t:'Einen Tag eintragen (geführt)',h:'<p>Das ist der einfachste Weg. Das Programm fragt alles nacheinander ab.</p><ol><li>Oben auf <b>„+ Neuer Eintrag“</b> klicken.</li><li><b>Datum:</b> Vorgeschlagen wird der Tag nach dem letzten Eintrag. Stimmt er nicht, einen anderen wählen. Hier lässt sich auch der Tagesabschluss aus JTL-POS als PDF einlesen.</li><li><b>Umsätze:</b> je Warengruppe eintragen. Felder ohne Umsatz leer lassen, mit <b>Enter</b> geht es weiter.</li><li><b>Kunden:</b> Anzahl der Kunden und Gutscheine eintragen.</li><li><b>Kasse:</b> Bankeinzahlung, Entnahmen und Kartenzahlungen eintragen.</li><li><b>Kasse zählen:</b> auf Wunsch die Scheine und Münzen eintragen.</li><li><b>Prüfen:</b> alles noch einmal ansehen und <b>„Eintrag speichern“</b> klicken.</li></ol><p><b>Im geführten Eintrag alle Beträge ohne Minus schreiben.</b> Was aus der Kasse geht, ist mit „wird abgezogen“ gekennzeichnet. Das Programm zieht es selbst ab.</p><p>Unten läuft immer mit: Tagesumsatz, Kassenstand vorher und Kassenstand nach diesem Tag. Mit „Zurück“ kommt man zum vorigen Schritt, ohne etwas zu verlieren.</p><p><b>Tag schon vorhanden?</b> Dann stehen die bisherigen Werte in den Feldern und können geändert werden. Beim Speichern ersetzen die neuen Werte die alten.</p><p><b>Tag ohne Umsatz:</b> Ruhetage müssen nicht eingetragen werden. Der Kassenstand läuft von allein weiter.</p>'},
+ {t:'Beispiel: So sieht ein fertiger Tag aus',h:'<p>Am Morgen liegen <b>250,00 €</b> in der Kasse. Am Abend steht auf dem Tagesabschluss:</p><table><tr><td>Umsatz gesamt</td><td>480,00 €</td></tr><tr><td>davon mit Karte bezahlt</td><td>180,00 €</td></tr><tr><td>zur Bank gebracht</td><td>200,00 €</td></tr></table><p>Eingetragen werden:</p><ul><li>bei den Umsätzen zusammen <b>480,00</b>, verteilt auf die Warengruppen</li><li>bei Karten-zahlung <b>180,00</b></li><li>bei Bankeinzahlung <b>200,00</b></li></ul><p>Das Programm rechnet: 250 + 480 − 180 − 200 = <b>350,00 €</b>. So viel Geld muss am Abend in der Kasse liegen.</p><p>Im Monatsblatt stehen Karte und Bank danach mit Minus: -180,00 und -200,00.</p>'},
+ {ort:'monat',t:'Werte direkt im Monatsblatt ändern',h:'<ol><li>Oben den Monat anklicken.</li><li>In das weiße Feld klicken und den Betrag schreiben.</li><li>Mit Tabulator oder Mausklick das Feld verlassen. Damit ist es gespeichert.</li></ol><p><b>Wichtig:</b> Im Monatsblatt müssen Auszahlungen mit <b>Minus</b> stehen, zum Beispiel <b>-50,00</b>. Das gilt für Entnahme Chef, Bankeinzahlung, Sonstige Entnahme, Karten-zahlung, Reklamation und Rabatt.</p><p>Fehlt das Minus, zählt das Programm den Betrag dazu und der Kassenstand ist zu hoch. Ein solches Feld wird gelb und es erscheint ein Hinweis.</p><p><b>Wert löschen:</b> Feld anklicken, Inhalt löschen, Feld verlassen.</p>'},
+ {ort:'eintrag',t:'Was gehört in welche Kassenspalte?',h:'<table><tr><td><b>Bankeinzahlung</b></td><td>Bargeld, das zur Bank gebracht wird</td></tr><tr><td><b>Entnahme Chef</b></td><td>nur Geld, das der Chef privat entnimmt</td></tr><tr><td><b>Sonstige Entnahme</b></td><td>anderes Geld, das aus der Kasse geht</td></tr><tr><td><b>Anzahl Karten-zahlung</b></td><td>wie viele Kunden mit Karte bezahlt haben</td></tr><tr><td><b>Karten-zahlung</b></td><td>was Kunden mit Karte bezahlt haben; dieses Geld liegt nicht in der Kasse</td></tr><tr><td><b>Überschuss</b></td><td>mehr Geld in der Kasse, als im Kassenbuch steht</td></tr><tr><td><b>Kassen-stand</b></td><td>so viel Bargeld muss am Ende des Tages da sein; rechnet das Programm</td></tr></table><p>Die Umsätze werden immer voll eingetragen, auch wenn mit Karte bezahlt wurde. Die Kartenzahlung wird danach vom Kassenstand abgezogen.</p><p><b>Bankeinzahlung oder Entnahme Chef?</b> Entscheidend ist, wohin das Geld geht. Geht es auf das Geschäftskonto, ist es eine Bankeinzahlung. Behält es der Inhaber für sich, ist es eine Privatentnahme.</p>'},
+ {t:'Reklamation, Rabatt und Gutschein',h:'<p><b>Reklamation:</b> Bekommt ein Kunde Geld zurück, den Betrag bei „Reklamation“ und die Zahl der Fälle bei „Anzahl Reklamation“ eintragen.</p><p><b>Rabatt / Gutschein:</b> hier steht der Nachlass, wenn der Umsatz bei der Warengruppe voll eingetragen wurde.</p><p>Beides verringert den Umsatz. Im geführten Eintrag ohne Minus schreiben, im Monatsblatt mit Minus.</p><p>Am besten einen Kommentar mit der Bonnummer dazuschreiben. Dann lässt sich der Grund später noch finden.</p>'},
+ {nur:'s',t:'Zusätzliche Kassenspalten der Steuer-Version',h:'<table><tr><td><b>Einlage / Wechselgeld</b></td><td>Geld, das in die Kasse gelegt wird, zum Beispiel Wechselgeld von der Bank</td></tr><tr><td><b>Bar-Ausgabe (Beleg)</b></td><td>aus der Kasse bezahlt, zum Beispiel Porto oder Reinigungsmittel</td></tr><tr><td><b>Kassendifferenz</b></td><td>Unterschied zwischen gezähltem Geld und Kassenbuch; mit Minus, wenn Geld fehlt</td></tr></table><p><b>Bar-Ausgabe:</b> Das Programm verlangt Belegnummer und Zweck, zum Beispiel „B-17 Porto“. Ohne diese Angaben wird der Betrag nicht gespeichert. Die Quittung mit derselben Nummer beschriften und aufheben.</p>'},
+ {t:'Tagesabschluss aus JTL-POS übernehmen',h:'<ol><li>In JTL-POS den Tagesabschluss (Z-Bericht) als <b>PDF</b> speichern.</li><li>Im Kassenbuch <b>„+ Neuer Eintrag“</b> öffnen und im Schritt „Datum“ auf <b>„JTL-Tagesabschluss (PDF) wählen …“</b> klicken.</li><li>Übernommen werden Datum, Kartenzahlung, Kunden (Anzahl der Bons) und Entnahmen.</li><li>Entnahmen landen unter „Bankeinzahlung“. War es eine Privatentnahme, das gleich in der Anzeige umstellen.</li><li>Die Umsätze je Warengruppe von Hand eintragen, denn im Bericht stehen sie nicht. Das Programm zeigt, wie viel vom JTL-Umsatz noch fehlt.</li><li>Steht dort nichts mehr offen, passt der Umsatz zum Bericht.</li></ol><p>Ein Hinweis in <b>Rot</b> bedeutet: Das Programm übernimmt etwas nicht von allein. Bitte lesen und den Wert selbst eintragen.</p><p>Die „Datensicherung“ aus JTL-POS lässt sich nicht einlesen, nur der Bericht als PDF.</p>'},
+ {t:'Kasse zählen',h:'<ol><li>Im geführten Eintrag bis zum Schritt <b>„Kasse zählen“</b> gehen.</li><li>Bei jedem Schein und jeder Münze die <b>Anzahl</b> eintragen, nicht den Betrag. Bei drei 20-Euro-Scheinen also 3.</li><li>Das Programm rechnet zusammen und zeigt den Unterschied zum Kassenbuch.</li></ol><p><b>Unterschied gefunden?</b> Zuerst suchen:</p><ul><li>Fehlt eine Bankeinzahlung, Entnahme oder Kartenzahlung?</li><li>Sind Zahlen vertauscht, zum Beispiel 54 statt 45?</li><li>Wurde ein Schein oder eine Rolle Münzen falsch gezählt?</li></ul><p>Erst wenn sich nichts findet, die Differenz buchen. Das Ergebnis der Zählung steht danach als Kommentar am Kassenstand.</p>'},
+ {nur:'s',t:'Zählprotokoll im Monatsblatt',h:'<p>Auch ohne geführten Eintrag kann gezählt werden: Monat öffnen und <b>„Kasse zählen …“</b> klicken, dann den Tag wählen und die Stückzahlen eintragen.</p><p>Mit „Zählprotokoll speichern“ wird festgehalten, wer wann wie viel gezählt hat. Alle Zählprotokolle stehen später im Steuerberater-Paket.</p>'},
+ {t:'Kommentar oder Notiz dazuschreiben',h:'<p><b>Kommentar zu einem Betrag:</b> Rechtsklick auf das Feld im Monatsblatt, Text schreiben, bestätigen. Felder mit Kommentar haben oben rechts eine kleine Ecke. Zum Lesen die Maus darüber halten. Zum Löschen den Text leeren.</p><p><b>Notiz zum ganzen Tag:</b> letzte Spalte im Monatsblatt oder im geführten Eintrag.</p><p><b>Gut geeignet sind:</b> Bonnummer, Belegnummer, Grund für eine Entnahme, Ursache einer Differenz.</p><p><b>Datenschutz:</b> Bitte keine Namen, Telefonnummern oder Adressen von Kunden eintragen. Besser die Auftrags- oder Belegnummer.</p>'},
+ {t:'Etwas falsch eingetragen',h:'<p><b>Falscher Betrag:</b> im Monatsblatt das Feld anklicken und richtig eintragen. Oder „+ Neuer Eintrag“ öffnen und den Tag noch einmal wählen.</p><p><b>Falscher Tag:</b> die Werte beim falschen Tag löschen und beim richtigen eintragen.</p><p><b>Falscher Import:</b> „Import rückgängig“ klicken. Der Knopf erscheint nur, wenn es etwas zurückzunehmen gibt.</p><p>In der Steuer-Version bleibt der alte Wert im Änderungsprotokoll sichtbar. Das ist richtig so: Korrekturen sind erlaubt, sie müssen nur nachvollziehbar sein.</p>'},
  {g:'Monate, Jahre und Spalten'},
- {t:'Neuen Monat oder neues Jahr anlegen',h:'<p><b>„+ Neuer Monat“</b> legt das nächste Blatt an, <b>„+ Neues Jahr“</b> alle fehlenden Monate eines Jahres. Mit <b>„Monat wählen …“</b> geht jeder beliebige Monat. Der Kassenstand wird aus dem Vormonat übernommen.</p><p>„+ Neuer Eintrag“ legt fehlende Monate selbst an.</p>'},
- {t:'Spalte hinzufügen, umbenennen oder löschen',h:'<p><b>Hinzufügen:</b> „+ Neue Kategorie“. Die Spalte erscheint in allen Monaten.</p><p><b>Umbenennen:</b> Doppelklick auf die Überschrift im Monatsblatt.</p><p><b>Löschen:</b> Maus auf die Überschrift, dann auf das ×. Das geht nur, wenn die Spalte nirgends Werte enthält.</p><p><b>Zurückholen:</b> „+ Neue Kategorie“ mit dem alten Namen der Spalte.</p>'},
- {t:'Alte Bankeinzahlungen umbuchen',h:'<p>Früher stand das Geld für die Bank unter „Entnahme Chef“. So kommt es in die eigene Spalte:</p><ol><li>Zuerst alle Geräte auf die neue Version bringen und eine Sicherung speichern.</li><li>In der Übersicht unter der Tabelle <b>„Bankeinzahlungen umbuchen …“</b> klicken.</li><li>Echte Privatentnahmen nicht anhaken, dann <b>„Umbuchen“</b>.</li></ol><p>Der Kassenstand ändert sich dadurch nicht. Fehlt der Knopf, gibt es unter „Entnahme Chef“ keine Einträge.</p>'},
+ {t:'Neuen Monat oder neues Jahr anlegen',h:'<p><b>„+ Neuer Monat“</b> legt das nächste Blatt an. <b>„+ Neues Jahr“</b> legt alle fehlenden Monate eines Jahres an. Mit <b>„Monat wählen …“</b> geht jeder beliebige Monat, Eingabe zum Beispiel 03.2027.</p><p>Der Kassenstand wird aus dem Vormonat übernommen. Wird im Vormonat etwas geändert, ändert sich der Übertrag mit.</p><p>Liegt der neue Monat vor allen anderen, fragt das Programm nach dem Anfangsbestand.</p><p>„+ Neuer Eintrag“ legt fehlende Monate selbst an.</p>'},
+ {t:'Monat oder Jahr löschen',h:'<p>Gelöschtes ist weg. Deshalb <b>vorher „Sicherung speichern“</b>.</p><p><b>Einen Monat:</b> Monat öffnen und unten „Diesen Monat löschen“ klicken.</p><p><b>Ein ganzes Jahr:</b> Mit „Jahr löschen …“ werden alle Monate eines Jahres entfernt, zum Beispiel nach einem Probelauf. Das Programm fragt vorher nach.</p><p>Echte Kassendaten bitte nicht löschen. Sie müssen aufbewahrt werden. Festgeschriebene Monate lassen sich nicht löschen.</p><p>Versehentlich gelöscht? Unter „Datenbank &amp; Sicherung“ eine Tagessicherung wiederherstellen.</p>'},
+ {t:'Spalte hinzufügen, umbenennen oder löschen',h:'<p><b>Hinzufügen:</b> „+ Neue Kategorie“ und einen Namen eingeben, zum Beispiel „Laminieren“. Die Spalte erscheint in allen Monaten, links von GLS.</p><p><b>Umbenennen:</b> Doppelklick auf die Überschrift im Monatsblatt. Erlaubt sind bis zu 40 Zeichen. Leer lassen bringt den ursprünglichen Namen zurück.</p><p><b>Löschen:</b> Maus auf die Überschrift, dann auf das ×. Das geht nur, wenn die Spalte nirgends Werte enthält.</p><p><b>Zurückholen:</b> „+ Neue Kategorie“ mit dem alten Namen der Spalte.</p>'},
+ {t:'Was bedeuten die berechneten Spalten?',h:'<table><tr><td><b>Tinte Befüllung, Kompa, DK Kompa, Gesamt</b></td><td>Zwischensummen der Tinten-Spalten</td></tr><tr><td><b>Sonstiges (Zubehör bis DPD)</b></td><td>Zwischensumme der übrigen Umsätze</td></tr><tr><td><b>Gesamt Umsatz</b></td><td>alle Umsätze des Tages, abzüglich Reklamation und Rabatt</td></tr><tr><td><b>Kassen-stand</b></td><td>Kassenstand vom Vortag plus Umsatz und Einlagen, minus alles, was nicht bar in der Kasse bleibt</td></tr></table><p><b>Umsatz ohne GLS und DPD</b> steht in der Übersicht, weil Paketgebühren meist nur weitergereicht werden. Auch der Umsatz je Kunde wird ohne GLS und DPD berechnet.</p>'},
+ {t:'Alte Bankeinzahlungen umbuchen',h:'<p>Früher stand das Geld für die Bank unter „Entnahme Chef“. So kommt es in die eigene Spalte:</p><ol><li>Zuerst alle Geräte auf die neue Version bringen und eine Sicherung speichern.</li><li>In der Übersicht unter der Tabelle <b>„Bankeinzahlungen umbuchen …“</b> klicken.</li><li>Die Liste durchgehen. Echte Privatentnahmen nicht anhaken.</li><li><b>„Umbuchen“</b> klicken.</li></ol><p>Der Kassenstand ändert sich dadurch nicht. Festgeschriebene Monate bleiben unverändert. Fehlt der Knopf, gibt es unter „Entnahme Chef“ keine Einträge.</p>'},
  {g:'Daten sichern und übertragen'},
- {t:'Wo liegen meine Daten?',h:'<p><b>Im Browser:</b> Die Daten liegen in diesem Browser auf diesem Gerät. Ein anderer Browser, ein anderes Gerät oder die im Internet geöffnete Seite haben jeweils <b>eigene</b> Daten. Deshalb immer dieselbe Datei im selben Browser öffnen.</p><p><b>Windows-Programm:</b> Die Daten liegen als Datei <b>@DATEI@.sqlite</b> im Ordner des Programms.</p><p>Werden im Browser die Websitedaten gelöscht, sind auch die Kassendaten weg. Darum regelmäßig sichern.</p>'},
- {t:'Sicherung speichern und laden',h:'<p><b>„Sicherung speichern“</b> schreibt alles in eine Datei. Am besten auf einen USB-Stick oder das Netzlaufwerk legen.</p><p><b>„Sicherung laden“</b> ersetzt die Daten in diesem Kassenbuch durch die Datei. Vorher den jetzigen Stand sichern.</p><p><b>Automatisch sichern (Chrome und Edge):</b> unter „Datenbank &amp; Sicherung“ einmal einen Ordner wählen. Der Punkt am Knopf zeigt: grün = Ordner aktiv, orange = pausiert oder Fehler, grau = nur im Browser gespeichert.</p><p>Dort gibt es auch Tagessicherungen zum Wiederherstellen.</p>'},
- {t:'Auf ein anderes Gerät umziehen',h:'<ol><li>Auf dem alten Gerät <b>„Sicherung speichern“</b>.</li><li>Die Datei auf das neue Gerät bringen.</li><li>Dort das Kassenbuch öffnen und <b>„Sicherung laden“</b>.</li><li>Den Kassenstand auf beiden Geräten vergleichen.</li></ol><p>Danach nur noch auf <b>einem</b> Gerät eintragen. Die Geräte gleichen sich nicht von allein ab.</p>'},
- {t:'Altes Kassenbuch aus Excel einlesen',h:'<p>Mit <b>„Import …“</b> eine Excel-, LibreOffice- oder Sicherungsdatei wählen. Gibt es Monate schon, fragt das Programm: <b>OK</b> überschreibt sie, <b>Abbrechen</b> behält sie.</p><p>War es falsch, hilft <b>„Import rückgängig“</b>. Dabei geht aber auch verloren, was nach dem Import eingetragen wurde.</p><p>Die Excel- und ODS-Bibliothek ist in dieser Datei enthalten. Import und Export funktionieren auch ohne Internet.</p>'},
- {t:'Nach Excel ausgeben oder drucken',h:'<p><b>„Excel-Export …“</b>: Zeitraum und Inhalt wählen. Die Bibliothek ist in dieser Datei enthalten; Excel-Export funktioniert auch ohne Internet.</p><p><b>Ein Monat:</b> Monat öffnen, dann „Drucken“ oder „Dieses Blatt als CSV (Excel)“.</p>'},
+ {t:'Wo liegen meine Daten?',h:'<p><b>Im Browser:</b> Die Daten liegen in diesem Browser auf diesem Gerät. Ein anderer Browser, ein anderes Gerät oder die im Internet geöffnete Seite haben jeweils <b>eigene</b> Daten. Deshalb immer dieselbe Datei im selben Browser öffnen.</p><p><b>Windows-Programm:</b> Die Daten liegen als Datei <b>@DATEI@.sqlite</b> im Ordner des Programms, bei eingeschalteter Verschlüsselung mit der Endung <b>.kbs</b>. Im Unterordner <b>Sicherungen</b> liegt eine Datei je Tag, die letzten 60 bleiben erhalten.</p><p>Es werden keine Kassendaten ins Internet übertragen. Das Programm fragt dort nur nach neuen Versionen.</p><p><b>Vorsicht:</b> Werden im Browser die Websitedaten gelöscht, sind auch die Kassendaten weg. Darum regelmäßig sichern.</p>'},
+ {t:'Sicherung speichern und laden',h:'<p><b>Speichern:</b> „Sicherung speichern“ schreibt alles in eine Datei. Am besten auf einen USB-Stick oder das Netzlaufwerk legen, nicht nur auf denselben Computer.</p><p><b>Laden:</b> „Sicherung laden“ <b>ersetzt</b> die Daten in diesem Kassenbuch durch die Datei. Vorher den jetzigen Stand sichern.</p><p><b>Wie oft?</b> Mindestens einmal im Monat und immer vor einem Import, vor dem Löschen und vor einem Gerätewechsel.</p><p><b>Prüfen:</b> Ab und zu nachsehen, ob die Datei auf dem Stick wirklich da ist und ein aktuelles Datum hat.</p>'},
+ {t:'Automatisch in einen Ordner sichern',h:'<p><b>Windows-Programm:</b> geht von allein, hier ist nichts einzustellen.</p><p><b>Im Browser (nur Chrome und Edge):</b></p><ol><li>„Datenbank &amp; Sicherung“ öffnen und <b>„Ordner wählen …“</b> klicken.</li><li>Einen Ordner auf USB-Stick oder Netzlaufwerk wählen und den Zugriff erlauben.</li><li>Liegt dort schon eine Datenbank, fragt das Programm nach. <b>Achtung:</b> „OK“ <b>verwendet</b> die Datei aus dem Ordner, „Abbrechen“ <b>überschreibt</b> sie mit den Daten aus diesem Browser. Deshalb vorher „Sicherung speichern“.</li></ol><p><b>Der Punkt am Knopf zeigt den Zustand:</b></p><table><tr><td><b>grün</b></td><td>alles in Ordnung, der Ordner ist aktiv</td></tr><tr><td><b>orange</b></td><td>pausiert oder Fehler; Knopf anklicken und Meldung lesen</td></tr><tr><td><b>grau</b></td><td>nur im Browser gespeichert</td></tr></table><p>Fragt der Browser beim Öffnen nach der Erlaubnis, am besten „Bei jedem Besuch erlauben“ wählen.</p>'},
+ {t:'Eine Tagessicherung wiederherstellen',h:'<ol><li>„Sicherung speichern“ klicken, damit der jetzige Stand nicht verloren geht.</li><li>„Datenbank &amp; Sicherung“ öffnen. Unten stehen die internen Tagessicherungen, die letzten 30 Tage mit Nutzung.</li><li>Beim gewünschten Tag auf Wiederherstellen klicken.</li><li>Kassenstand und letzte Einträge prüfen.</li></ol><p>War es der falsche Tag, hilft „Import rückgängig“.</p><p><b>Aus dem Ordner „Sicherungen“:</b> „Datenbank &amp; Sicherung“ → „SQLite-Datei öffnen …“ und dort die Datei des Tages wählen. Der Tag steht im Dateinamen.</p><p>In der Steuer-Version bleiben festgeschriebene Monate und das Protokoll dabei erhalten.</p>'},
+ {t:'Auf ein anderes Gerät umziehen',h:'<ol><li>Auf beiden Geräten dieselbe Version benutzen. Sie steht oben im Kassenbuch.</li><li>Auf dem alten Gerät <b>„Sicherung speichern“</b>.</li><li>Die Datei auf das neue Gerät bringen, zum Beispiel mit einem USB-Stick.</li><li>Dort das Kassenbuch öffnen und <b>„Sicherung laden“</b>. Ist die Datei verschlüsselt, wird das Kennwort abgefragt.</li><li>Den Kassenstand auf beiden Geräten vergleichen.</li></ol><p>Danach nur noch auf <b>einem</b> Gerät eintragen. Auf dem neuen Gerät die automatische Sicherung und, falls gewünscht, die Verschlüsselung prüfen.</p>'},
+ {t:'Mit mehreren Geräten arbeiten',h:'<p>Mehrere Geräte können denselben Ordner benutzen, zum Beispiel auf einem Netzlaufwerk. Aber immer nur <b>nacheinander</b>:</p><ol><li>Auf dem ersten Gerät fertig eintragen und das Kassenbuch <b>schließen</b>.</li><li>Erst dann auf dem zweiten Gerät öffnen. Es lädt den neueren Stand.</li></ol><p>Ist es auf zwei Geräten zugleich offen, erscheint: <b>„Die Kassenbuch-Datei wurde auf einem anderen Gerät geändert.“</b> Dann wird nichts mehr überschrieben. So geht es weiter:</p><ol><li>„Datenbank &amp; Sicherung“ → „SQLite herunterladen“, damit die eigenen Eingaben nicht verloren gehen.</li><li>Kassenbuch schließen und neu öffnen.</li><li>Nachsehen, welche der eigenen Eingaben fehlen, und sie noch einmal eintragen.</li></ol>'},
+ {t:'Altes Kassenbuch aus Excel einlesen',h:'<ol><li>„Sicherung speichern“.</li><li><b>„Import …“</b> klicken und die Datei wählen. Möglich sind Excel (.xlsx, .xlsm, .xls), LibreOffice (.ods) und Sicherungen (.json).</li><li>Das Programm zeigt, welche Monate es gefunden hat. Kennt es eine Überschrift nicht, fragt es, wohin sie gehört.</li><li>Gibt es Monate schon: <b>OK</b> überschreibt sie, <b>Abbrechen</b> behält die vorhandenen und ergänzt nur fehlende.</li><li>Danach Kassenstand und einige Tage mit der alten Datei vergleichen.</li></ol><p>War es falsch, hilft <b>„Import rückgängig“</b>. Dabei geht aber auch verloren, was nach dem Import eingetragen wurde.</p><p>Import und Export funktionieren auch ohne Internet.</p>'},
+ {t:'Nach Excel ausgeben oder drucken',h:'<p><b>„Excel-Export …“:</b></p><ol><li>Zeitraum wählen, zum Beispiel ein ganzes Jahr über die Schnellauswahl.</li><li>Inhalt anhaken: Monatsblätter, Übersicht je Monat, alle Tage als Liste, einzelne Buchungen, Notizen und Kommentare.</li><li>Dateiformat wählen. <b>.xlsx</b> passt für aktuelles Excel, <b>.xls</b> für sehr altes.</li><li>„Exportieren“ klicken und den Speicherort wählen.</li></ol><p><b>Einen Monat drucken:</b> Monat öffnen und „Drucken“ klicken. Eingestellt ist A3 quer. Mit A4 im Druckfenster „An Seite anpassen“ wählen.</p><p><b>Einen Monat als CSV:</b> „Dieses Blatt als CSV (Excel)“.</p><p>Änderungen in der Excel-Datei wirken nicht auf das Kassenbuch zurück.</p>'},
+ {g:'Verschlüsselung und Kennwort'},
+ {t:'Was bringt die Verschlüsselung?',h:'<p>Ohne Verschlüsselung kann jeder die Kassendaten lesen, der die Datei, den USB-Stick oder den Computer in die Hand bekommt. Mit Verschlüsselung braucht man zusätzlich das Kennwort. Sie ist freiwillig.</p><table><tr><td><b>Verschlüsselt</b></td><td>die Datenbank, die Tagessicherungen, „Sicherung speichern“ (Endung .kbs) und die Daten im Browser</td></tr><tr><td><b>Weiter lesbar</b></td><td>Excel, CSV, Drucke, DATEV-Liste, „SQLite herunterladen“ und Kopien, die du früher selbst angelegt hast</td></tr></table><p><b>Sie schützt nicht,</b> solange das Kassenbuch offen ist. Beim Weggehen das Kassenbuch schließen oder den Computer sperren (Windows-Taste + L). Sie ersetzt auch keine Sicherung: Geht die Datei kaputt, hilft nur eine Kopie.</p><p>Von gelöschten alten Dateien können Reste auf der Festplatte bleiben. Wer den Computer weggibt, sollte die Festplatte vorher sicher löschen lassen.</p>'},
+ {t:'Verschlüsselung einschalten',h:'<ol><li>Alle Geräte auf die neue Version bringen. Das Kassenbuch auf den anderen Geräten schließen.</li><li>Zur Sicherheit „Sicherung speichern“ und die Datei wegschließen, bis alles läuft.</li><li><b>„Datenbank &amp; Sicherung“ → „Daten verschlüsseln …“</b> klicken.</li><li>Ein Kennwort mit mindestens <b>12 Zeichen</b> zweimal eingeben. Gut sind vier zufällige Wörter, schlecht sind Namen und Geburtstage.</li><li>Der <b>Notfallschlüssel</b> erscheint, und zwar <b>nur dieses eine Mal</b>. Ausdrucken oder als Datei auf einen USB-Stick speichern und sicher weglegen, nicht neben den Computer.</li><li>Zur Kontrolle die letzten vier Zeichen des Schlüssels eintippen und „Jetzt verschlüsseln“ klicken.</li><li>Warten, bis die Meldung „Die Daten sind jetzt verschlüsselt“ kommt.</li><li>Kassenbuch schließen, neu öffnen und das Kennwort ausprobieren. Danach die Sicherung aus Schritt 2 löschen.</li></ol><p>Vorhandene Tagessicherungen werden mit verschlüsselt. Nennt das Programm Dateien, bei denen das nicht ging, sind diese weiter lesbar.</p>'},
+ {t:'Mit Kennwort arbeiten',h:'<p>Beim Öffnen fragt das Kassenbuch nach dem Kennwort. Groß- und Kleinschreibung zählt. Mit „Eingabe anzeigen“ lässt sich ein Tippfehler finden.</p><p><b>Nach einem Update</b> startet das Programm neu und fragt wieder nach dem Kennwort. Das ist normal.</p><p><b>Weiteres Gerät mit demselben Ordner:</b> Es fragt beim nächsten Öffnen nach dem Kennwort und verschlüsselt danach auch seine eigenen Daten.</p><p><b>Vertretung:</b> Wer eintragen soll, braucht das Kennwort. Verlässt jemand den Betrieb, das Kennwort ändern.</p>'},
+ {t:'Kennwort vergessen',h:'<ol><li>Im Kennwortfeld den <b>Notfallschlüssel</b> vom Ausdruck eingeben. Striche und Groß- oder Kleinschreibung sind egal.</li><li>Das Kassenbuch öffnet sich.</li><li>Unter „Datenbank &amp; Sicherung“ → <b>„Kennwort ändern …“</b> ein neues Kennwort festlegen. Auch dort geht der Notfallschlüssel.</li></ol><p><b>Sind Kennwort und Notfallschlüssel verloren, sind die Daten nicht mehr lesbar.</b> Niemand kann sie zurückholen, auch nicht der Hersteller dieses Programms. Das Finanzamt verlangt die Kassendaten aber über viele Jahre. Deshalb den Notfallschlüssel so sicher aufheben wie einen Vertrag.</p>'},
+ {t:'Kennwort ändern oder Verschlüsselung ausschalten',h:'<p><b>Ändern:</b> „Datenbank &amp; Sicherung“ → „Kennwort ändern …“, erst das alte, dann das neue Kennwort eingeben. Ist der Ausdruck verloren, dort auch einen neuen Notfallschlüssel erstellen.</p><p>Ältere Sicherungsdateien brauchen weiter das <b>alte</b> Kennwort oder den <b>alten</b> Notfallschlüssel. Beides aufheben, solange die Sicherungen gebraucht werden.</p><p><b>Kennt ein Fremder das alte Kennwort,</b> reicht Ändern nicht. Dann die Verschlüsselung ausschalten und mit neuem Kennwort wieder einschalten.</p><p><b>Ausschalten:</b> „Ausschalten …“ klicken und das Kennwort eingeben. Datenbank und Tagessicherungen sind danach wieder lesbar. Selbst gespeicherte .kbs-Dateien bleiben verschlüsselt.</p>'},
+ {t:'Verschlüsselte Daten für eine Prüfung ausgeben',h:'<p>Prüfer und Steuerberater können mit .kbs-Dateien nichts anfangen. Für sie die lesbaren Ausgaben benutzen:</p><ul><li><b>„Excel-Export …“</b> für die Kassenbücher</li><li>in der Steuer-Version das <b>Steuerberater-Paket</b> und die <b>Prüfwerte</b></li><li><b>„SQLite herunterladen“</b> unter „Datenbank &amp; Sicherung“ für die vollständige Datenbank</li></ul><p>Diese Dateien kann jeder lesen. Nur persönlich oder verschlüsselt übergeben und danach löschen.</p>'},
  {nur:'n',t:'Reicht dieses Kassenbuch für das Finanzamt?',h:'<p>Diese Version hält Änderungen nicht fest. Für die Kasse, die ans Finanzamt geht, bitte die <b>Steuer-Version</b> benutzen. Sie führt ein Änderungsprotokoll und kann fertige Monate sperren. Fragen dazu beantwortet der Steuerberater.</p>'},
  {g:'Steuer und Prüfung',nur:'s'},
- {nur:'s',ort:'stb',t:'Monat festschreiben',h:'<p>Ist ein Monat fertig und geprüft: Monat öffnen und <b>„Monat festschreiben“</b> klicken. Danach sind Beträge, Notizen und Kommentare gesperrt. Offene Monate davor werden mit gesperrt.</p><p><b>Wieder öffnen:</b> „Steuer &amp; Prüfung …“ → „Aufheben …“, mit Begründung. Das geht nur beim letzten gesperrten Monat und steht dauerhaft im Protokoll.</p>'},
- {nur:'s',t:'Unterlagen für den Steuerberater',h:'<p>Unter <b>„Steuer &amp; Prüfung …“</b> gibt es das <b>Steuerberater-Paket</b> (Excel) und die <b>DATEV-Buchungsliste</b> (CSV).</p><p>Steuersätze und Kontonummern sind Vorschläge. Bitte einmal mit dem Steuerberater abstimmen.</p>'},
- {nur:'s',t:'Änderungsprotokoll und Bearbeiter',h:'<p>Eingaben, Änderungen, Löschungen und Importe werden mit Zeitpunkt, altem und neuem Wert festgehalten, ebenso neue Spalten, Überschriften, Steuersätze und Konten. Das Protokoll steht unter „Steuer &amp; Prüfung …“ und bleibt erhalten, wenn ein älterer Stand geladen wird.</p><p><b>Bearbeiter:</b> Beim ersten Eintrag fragt das Programm nach einem Kürzel. Arbeitet jemand anderes an diesem Gerät, oben auf <b>„Bearbeiter“</b> klicken und das Kürzel ändern.</p>'},
- {nur:'s',t:'Prüfwerte sichern',h:'<p>Das Programm meldet, wenn Daten außerhalb des Kassenbuchs verändert wurden. Ganz verhindern kann es das nicht, denn die Datei liegt auf dem eigenen Gerät.</p><p>Deshalb nach jedem Festschreiben unter „Steuer &amp; Prüfung …“ auf <b>„Prüfwerte speichern …“</b> klicken und die kleine Datei zusammen mit dem Steuerberater-Paket weitergeben. Damit lässt sich später nachweisen, dass nichts geändert wurde.</p>'},
+ {nur:'s',t:'Was die Steuer-Version zusätzlich macht',h:'<ul><li>Sie hält jede Eingabe, Änderung und Löschung im <b>Änderungsprotokoll</b> fest.</li><li>Fertige Monate lassen sich <b>festschreiben</b> und sind dann gesperrt.</li><li>Sie speichert <b>Zählprotokolle</b> und verlangt Belege zu Bar-Ausgaben.</li><li>Sie rechnet die <b>Umsatzsteuer</b> je Monat aus.</li><li>Sie meldet, wenn die Daten außerhalb des Programms verändert wurden.</li></ul><p>Die Steuer-Version hilft bei einer ordentlichen Kassenführung. Sie ersetzt weder die elektronische Kasse noch die Beratung durch den Steuerberater.</p><p><b>Aufheben:</b> Kassenbücher müssen in der Regel zehn Jahre aufbewahrt werden, dazu die Tagesabschlüsse, Belege und Sicherungen. Genaue Fristen nennt der Steuerberater.</p>'},
+ {nur:'s',ort:'stb',t:'Monat festschreiben',h:'<p><b>Vorher prüfen:</b></p><ul><li>Sind alle Tage eingetragen?</li><li>Stimmt der Kassenstand mit dem gezählten Geld überein?</li><li>Haben alle Bar-Ausgaben Belegnummer und Zweck?</li><li>Steht die Kasse nirgends im Minus?</li></ul><ol><li>Monat öffnen und <b>„Monat festschreiben“</b> klicken.</li><li>Den angezeigten Kassenstand prüfen und bestätigen.</li><li>Danach unter „Steuer &amp; Prüfung …“ die Prüfwerte speichern.</li></ol><p>Beträge, Notizen und Kommentare sind dann gesperrt. Offene Monate davor werden mit gesperrt, sonst könnte sich der Übertrag noch ändern.</p><p><b>Kasse im Minus:</b> Dann geht das Festschreiben nur mit einer Erklärung. Sie steht dauerhaft im Protokoll. Besser den Fehler suchen.</p><p><b>Wieder öffnen:</b> „Steuer &amp; Prüfung …“ → „Aufheben …“ mit Begründung. Das geht nur beim letzten gesperrten Monat und steht dauerhaft im Protokoll.</p>'},
+ {nur:'s',ort:'stb',t:'Steuersätze und Konten einstellen',h:'<p>Unter „Steuer &amp; Prüfung …“ gibt es je Umsatzspalte einen Steuersatz. Voreingestellt sind 19 % für alle Spalten und „durchlaufend“ für GLS und DPD. Reklamation und Rabatt verringern den Umsatz mit dem Steuersatz, der bei ihnen eingestellt ist.</p><p>Darunter stehen die Kontonummern für die DATEV-Liste. Sie sind ein Vorschlag nach SKR03.</p><p><b>Beides einmal mit dem Steuerberater abstimmen,</b> bevor die ersten Unterlagen verschickt werden. Auch neue eigene Spalten bitte prüfen. Änderungen stehen im Protokoll.</p>'},
+ {nur:'s',t:'Unterlagen für den Steuerberater',h:'<p>Alles steht unter <b>„Steuer &amp; Prüfung …“</b>.</p><p><b>Steuerberater-Paket (Excel):</b> Kassenbuch, Umsatzsteuer je Monat, alle Kassenbewegungen mit Belegen, Zählprotokolle und das Änderungsprotokoll.</p><p><b>DATEV-Buchungsliste (CSV):</b> eine Liste mit Buchungen für das Buchhaltungsprogramm. Zeitraum als JJJJ-MM eingeben, zum Beispiel 2027-01.</p><p><b>So geht es am Monatsende:</b></p><ol><li>Monat festschreiben.</li><li>Prüfwerte speichern.</li><li>Paket und, falls gewünscht, die DATEV-Liste speichern.</li><li>Zusammen mit den Belegen übergeben.</li></ol><p>Diese Dateien sind nicht verschlüsselt. Nicht einfach per E-Mail verschicken, sondern einen sicheren Weg mit dem Steuerberater vereinbaren.</p>'},
+ {nur:'s',t:'Änderungsprotokoll und Bearbeiter',h:'<p>Eingaben, Änderungen, Löschungen und Importe werden mit Zeitpunkt, altem und neuem Wert festgehalten, ebenso neue Spalten, Überschriften, Steuersätze, Konten und das Ein- oder Ausschalten der Verschlüsselung. Das Protokoll steht unter „Steuer &amp; Prüfung …“. Es lässt sich nicht abschalten und bleibt erhalten, wenn ein älterer Stand geladen wird.</p><p><b>Bearbeiter:</b> Beim ersten Eintrag fragt das Programm nach einem Kürzel. Arbeitet jemand anderes an diesem Gerät, oben auf <b>„Bearbeiter“</b> klicken und das Kürzel ändern. Ein Kürzel wie „MB“ genügt, der volle Name ist nicht nötig.</p><p><b>„Prüfkette in Ordnung“</b> heißt: Es wurde kein Protokolleintrag verändert oder entfernt.</p>'},
+ {nur:'s',t:'Prüfwerte sichern',h:'<p>Das Programm meldet, wenn Daten außerhalb des Kassenbuchs verändert wurden. Ganz verhindern kann es das nicht, denn die Datei liegt auf dem eigenen Gerät.</p><p>Deshalb nach jedem Festschreiben unter „Steuer &amp; Prüfung …“ auf <b>„Prüfwerte speichern …“</b> klicken und die kleine Datei zusammen mit dem Steuerberater-Paket weitergeben. Liegt sie beim Steuerberater, lässt sich später nachweisen, dass nichts geändert wurde.</p><p>In der Datei stehen keine einzelnen Umsätze, nur Prüfzahlen und die Kassenstände der festgeschriebenen Monate.</p>'},
+ {nur:'s',t:'Wenn eine Prüfung kommt',h:'<ol><li>Ruhig bleiben und den Steuerberater anrufen.</li><li>Kassenbuch öffnen und das Steuerberater-Paket für den verlangten Zeitraum speichern.</li><li>Tagesabschlüsse, Belege, Zählprotokolle und die Prüfwerte dazulegen.</li><li>Verlangt der Prüfer die vollständigen Daten: „Datenbank &amp; Sicherung“ → „SQLite herunterladen“.</li><li>Auch die Verfahrensdokumentation bereitlegen. Darin steht, wie im Betrieb mit der Kasse gearbeitet wird.</li></ol><p>Vorher nichts ändern oder löschen und keine festgeschriebenen Monate öffnen.</p>'},
  {g:'Wenn etwas nicht stimmt'},
- {t:'Hinweis „Kasse im Minus“',h:'<p>In einer Kasse können nie weniger als 0 € liegen. Steht der Kassenstand im Minus, fehlt ein Umsatz oder eine Einlage, eine Auszahlung ist zu hoch oder steht am falschen Tag. Bitte vor dem Monatsabschluss klären.</p>'},
- {t:'Der Kassenstand stimmt nicht',h:'<ol><li>Wurde eine Auszahlung im Monatsblatt <b>ohne Minus</b> eingetragen? Dann wird sie dazugezählt. Negative Beträge sind rot.</li><li>Fehlt eine Bankeinzahlung oder Kartenzahlung?</li><li>Stimmt der <b>Übertrag</b> aus dem Vormonat? Beim ersten Monat den Anfangsbestand prüfen.</li><li>Laufen alle Geräte mit derselben Version? Sie steht oben im Kassenbuch. Ältere Versionen kennen die Spalte „Bankeinzahlung“ nicht.</li></ol>'},
- {t:'Meine Einträge sind weg',h:'<p>Nichts Neues eintragen. Meist ist nur eine andere Datei oder ein anderer Browser offen.</p><ol><li>Das Kassenbuch so öffnen wie sonst: gleiche Datei, gleicher Browser.</li><li>Fehlen die Daten weiter: „Datenbank &amp; Sicherung“ öffnen und eine Tagessicherung wiederherstellen.</li><li>Sonst „Sicherung laden“ mit der letzten gespeicherten Datei.</li></ol>'},
- {t:'Neue Version installieren',h:'<p><b>Windows-Programm:</b> Beim Start wird nach Updates gesucht. Installiert wird erst nach fünf Minuten ohne Bedienung und wenn das Programm sichtbar ist. Vor dem Neustart speichert es die Daten und legt die vorige EXE im Benutzerordner unter DruckerTankwart → Updates ab. Danach zeigt es die neue Version an. EXEs älter als 2026.12.22 musst du einmal manuell ersetzen.</p><p><b>Im Browser (Chrome und Edge):</b> Beim ersten Update auf <b>„Jetzt aktualisieren“</b> klicken, die gerade geöffnete Kassenbuch-Datei auswählen und den Zugriff möglichst dauerhaft erlauben. Fragt der Browser nach dem Zugriff, möglichst <b>dauerhaft</b> erlauben, dann klappt es künftig ohne Klick. Sonst erscheint wieder der gelbe Hinweis.</p><p><b>Andere Browser:</b> Die neue Datei wird heruntergeladen und muss die alte von Hand ersetzen.</p><p>Ausschalten, selbst nachsehen oder zur vorigen Version zurück: „Datenbank &amp; Sicherung“ → „Updates“.</p>'}
+ {t:'Hinweis „Kasse im Minus“',h:'<p>In einer Kasse können nie weniger als 0 € liegen. Steht der Kassenstand im Minus, stimmt ein Eintrag nicht. Häufige Ursachen:</p><ul><li>Ein Umsatz oder eine Einlage fehlt.</li><li>Eine Auszahlung ist zu hoch oder doppelt eingetragen.</li><li>Die Bankeinzahlung steht am falschen Tag, zum Beispiel einen Tag zu früh.</li><li>Der Anfangsbestand des ersten Monats ist falsch.</li></ul><p>Im Monatsblatt den ersten Tag mit rotem Kassenstand suchen. Der Fehler liegt an diesem Tag oder davor. Bitte vor dem Monatsabschluss klären.</p>'},
+ {t:'Der Kassenstand stimmt nicht',h:'<ol><li>Wurde eine Auszahlung im Monatsblatt <b>ohne Minus</b> eingetragen? Dann wird sie dazugezählt. Der Unterschied ist genau das Doppelte des Betrags.</li><li>Fehlt eine Bankeinzahlung, Entnahme oder Kartenzahlung?</li><li>Sind Ziffern vertauscht? Dann ist der Unterschied durch 9 teilbar, zum Beispiel 54 statt 45.</li><li>Stimmt der <b>Übertrag</b> aus dem Vormonat? Beim ersten Monat den Anfangsbestand prüfen.</li><li>Fehlt ein ganzer Tag? Mit den Tagesabschlüssen vergleichen.</li><li>Laufen alle Geräte mit derselben Version? Sie steht oben im Kassenbuch. Ältere Versionen kennen die Spalte „Bankeinzahlung“ nicht.</li></ol><p>Am schnellsten geht es, wenn man den letzten Tag sucht, an dem der gezählte Bestand noch stimmte, und von dort aus prüft.</p>'},
+ {t:'Meine Einträge sind weg',h:'<p><b>Nichts Neues eintragen und nichts löschen.</b> Meist ist nur eine andere Datei oder ein anderer Browser offen.</p><ol><li>Das Kassenbuch so öffnen wie sonst: gleiche Datei, gleicher Browser, gleicher Windows-Benutzer.</li><li>Prüfen, ob die richtige Version offen ist. Normales Kassenbuch und Steuer-Version haben eigene Daten.</li><li>Fehlen die Daten weiter: „Datenbank &amp; Sicherung“ öffnen und eine Tagessicherung wiederherstellen.</li><li>Im Ordner „Sicherungen“ nachsehen und die letzte Datei mit „SQLite-Datei öffnen …“ laden.</li><li>Sonst „Sicherung laden“ mit der letzten gespeicherten Datei.</li></ol>'},
+ {t:'Es wird nicht gespeichert oder der Punkt ist orange',h:'<p>„Datenbank &amp; Sicherung“ öffnen und die Meldung lesen.</p><table><tr><td><b>Pausiert</b></td><td>„Fortsetzen“ klicken und dem Browser den Zugriff erlauben</td></tr><tr><td><b>Auf einem anderen Gerät geändert</b></td><td>siehe „Mit mehreren Geräten arbeiten“</td></tr><tr><td><b>Datei nicht lesbar oder beschädigt</b></td><td>Kassenbuch schließen und neu öffnen; kommt es wieder, die Datei nicht löschen, sondern Hilfe holen</td></tr><tr><td><b>Speichern fehlgeschlagen</b></td><td>Ist der USB-Stick eingesteckt? Ist das Netzlaufwerk erreichbar? Ist noch Platz frei?</td></tr></table><p>Solange der Ordner nicht geht, bleiben die Eingaben im Programm gespeichert. Zur Sicherheit trotzdem „Sicherung speichern“.</p>'},
+ {t:'Neue Version installieren',h:'<p><b>Windows-Programm:</b> Beim Start und alle sechs Stunden wird nach Updates gesucht. Installiert wird erst nach fünf Minuten ohne Bedienung und wenn das Programm sichtbar ist. Vor dem Neustart werden die Daten gespeichert. Danach zeigt das Programm die neue Version an. Die vorige EXE liegt im Benutzerordner unter DruckerTankwart → Updates. Programme älter als 2026.12.22 einmal von Hand ersetzen.</p><p><b>Im Browser (Chrome und Edge):</b> Beim ersten Mal oben auf <b>„Jetzt aktualisieren“</b> klicken, die gerade geöffnete Kassenbuch-Datei auswählen und den Zugriff möglichst <b>dauerhaft</b> erlauben. Dann klappt es künftig ohne Klick.</p><p><b>Andere Browser:</b> Die neue Datei wird heruntergeladen und muss die alte von Hand ersetzen.</p><p><b>Alle Geräte möglichst am selben Tag aktualisieren,</b> weil ältere Versionen neue Daten nicht vollständig verstehen.</p><p>Automatik ausschalten oder selbst nachsehen: „Datenbank &amp; Sicherung“ → „Updates“.</p>'},
+ {t:'Hilfe holen: Was sollte ich bereithalten?',h:'<ol><li>Die <b>Versionsnummer</b>. Sie steht oben im Kassenbuch und unten in dieser Hilfe.</li><li>Windows-Programm oder Browser, und welcher Browser?</li><li>Den genauen <b>Wortlaut der Meldung</b>, am besten als Foto oder Bildschirmfoto.</li><li>Was zuletzt gemacht wurde.</li></ol><p>Vor jedem Reparaturversuch „Sicherung speichern“. Kennwort und Notfallschlüssel niemandem schicken, auch nicht zusammen mit einem Bildschirmfoto.</p>'}
 ];
 function hilfeNorm(s){return String(s).replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/-/g,'').replace(/\s+/g,' ');}
 function hilfeZu(){var o=$('hilfeov');if(!o)return;o.parentNode.removeChild(o);var f=hilfeZu.f;hilfeZu.f=null;if(f&&document.body.contains(f))try{f.focus();}catch(e){}}
@@ -2725,14 +3223,14 @@ $('bYear').onclick=newYear;
 $('bUndo').onclick=undoImport;
 $('bDelY').onclick=delYear;
 // ---------- Import rückgängig / Jahr löschen ----------
-function updUndo(){var has=false;try{has=!!localStorage.getItem(KEY+'.vorImport');}catch(e){}$('bUndo').style.display=has?'':'none';}
+function updUndo(){var has=false;try{has=!!vorLesen();}catch(e){}$('bUndo').style.display=has?'':'none';}
 function undoImport(){
-  var raw=null;try{raw=localStorage.getItem(KEY+'.vorImport');}catch(e){}
+  var raw=null;try{raw=vorLesen();}catch(e){}
   if(!raw){alert('Es gibt keinen Import, der rückgängig gemacht werden kann.');updUndo();return;}
   if(!confirm('Den Stand vor dem letzten Import wiederherstellen?\n\nAlles, was seit diesem Import eingegeben oder geändert wurde, geht dabei verloren.'))return;
   try{S=JSON.parse(raw);}catch(e){alert('Der gemerkte Stand ist beschädigt.');return;}
   if(!S.cats)S.cats=[];save();
-  try{localStorage.removeItem(KEY+'.vorImport');}catch(e){}
+  vorWeg();
   toast('Import rückgängig gemacht – Stand vor dem Import wiederhergestellt.');navYear=null;go('start');
 }
 async function delYear(){
@@ -2784,10 +3282,10 @@ $('fDb').onchange=function(){
   var rd=new FileReader();rd.onload=function(){loadDbBytes(new Uint8Array(rd.result),f.name,true);};rd.readAsArrayBuffer(f);
 };
 $('main').innerHTML='<p style="padding:30px;color:#9a7486">Datenbank wird geöffnet …</p>';
-boot(function(){fromHash();fsInit();setInterval(fsCheckExternal,15000);autoMelden();autoCheckUpdate();setInterval(autoCheckUpdate,6*3600*1000);setInterval(autoUpdate,30000);});
+krStart(function(){boot(function(){fromHash();updUndo();fsInit();setInterval(fsCheckExternal,15000);autoMelden();autoCheckUpdate();setInterval(autoCheckUpdate,6*3600*1000);setInterval(autoUpdate,30000);});});
 window.KB_DEBUG={updCheck:function(h){UPD.handle=h;return appFileCheck(h).then(function(ok){return {ok:ok,handleBehalten:!!UPD.handle};});},fsTest:function(h){FS.dir=h;FS.perm='prompt';FS.armed=false;armAutoResume();},fsState:function(){return {perm:FS.perm,last:FS.last,err:FS.err,bar:!!$('fsBar')};},calc:calcMonth,state:function(){return S;},keys:keys,
   db:{query:function(sql){flushNow();return sqlQuery(sql);},ready:function(){return DB_READY;},flush:flushNow,load:loadDbBytes,
-      bytes:function(){flushNow();return DB.export();},snapKeys:function(cb){idbKeys('snaps',cb);},writeNow:writeNow}};
+      bytes:function(){flushNow();return DB.export();},krypt:function(){return {an:KR.an,offen:KR.offen,id:KR.kopf&&KR.kopf.id,wechsel:KR.wechsel};},snapKeys:function(cb){idbKeys('snaps',cb);},writeNow:writeNow}};
 })();
 </script>
 <script>/* SheetJS Community Edition 0.20.3, Apache-2.0; LICENSE in Werkzeuge/vendor/sheetjs-0.20.3 */
