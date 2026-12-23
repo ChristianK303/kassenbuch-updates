@@ -1946,7 +1946,7 @@ function boot(done){
       }catch(e){DB=openDb();S=legacy||JSON.parse(JSON.stringify(window.KB_INITIAL));msg='Datenbank neu aufgebaut.';}
       if(!S.cats)S.cats=[];
       if(typeof stbStart==='function')stbStart();
-      BOOT_NEU=/Neue SQLite-Datenbank|übernommen/.test(msg);
+      BOOT_NEU=/Neue SQLite-Datenbank|bisherigen Kassenbuch/.test(msg);
       var nk=xlsKommentare();if(nk)msg=(msg?msg+' ':'')+nk+' Kommentare aus der Excel-Datei ergänzt.';
       DB_READY=true;
       if(msg){syncPending=true;commitDb();}
@@ -1978,6 +1978,7 @@ function sqlQuery(sql){ // für eigene Auswertungen (Bedienfeld)
 // ---------- Native Windows-Anwendung (.exe mit WebView2) ----------
 var NATIVE=!!(window.KB_NATIVE&&window.chrome&&window.chrome.webview);
 function nativeExeVer(){return NATIVE?String(window.KB_NATIVE.exeVersion||'0'):'';}
+var NAT_LADEN={},NAT_NR=0;
 var NAT={last:null,err:'',bereit:false,external:false,warned:false},BOOT_NEU=false;
 function fsOk(){return !NATIVE&&!!window.showDirectoryPicker;}
 function b64(u8){var s='',i,C=0x8000;for(i=0;i<u8.length;i+=C)s+=String.fromCharCode.apply(null,u8.subarray(i,i+C));return btoa(s);}
@@ -1985,6 +1986,7 @@ function nativePost(o){try{window.chrome.webview.postMessage(o);}catch(e){}}
 if(NATIVE)window.chrome.webview.addEventListener('message',function(ev){
   var m=ev.data||{};
   if(m.typ==='db-ok'){NAT.last=new Date();NAT.err='';updStatus();}
+  else if(m.typ==='db-load-ok')natGeladen(m);
   else if(m.typ==='db-conflict'){NAT.external=true;NAT.err='Die Datenbank wurde auf einem anderen Gerät geändert. Speichern ist pausiert.';updStatus();if(!NAT.warned){NAT.warned=true;alert('Die Kassenbuch-Datei wurde auf einem anderen Gerät geändert.\n\nIhre bisherigen Eingaben sind noch im Programm. Bitte unter „Datenbank & Sicherung“ zuerst „SQLite-Datei herunterladen“ wählen. Danach schließen und das Kassenbuch neu öffnen, um den gemeinsamen Stand zu laden.');}}
   else if(m.typ==='update-ok')toast('Update auf Version '+m.version+' installiert – das Kassenbuch wird neu geladen …');
   else if(m.typ==='exe-update-ready'){toast('Programmupdate wird installiert. Das Programm startet gleich neu.');}
@@ -1995,14 +1997,36 @@ if(NATIVE)window.chrome.webview.addEventListener('message',function(ev){
   else if(/-fehler$/.test(m.typ||'')){NAT.err=m.text;updStatus();alert('Fehler: '+m.text);}
 });
 // Beim Start: liegt im Programmordner eine neuere Datenbank-Datei (z. B. von einem anderen Rechner)? Dann übernehmen.
+function natLaden(datei,cb){
+  // cb(bytes) = gelesen, cb(null) = Datei gibt es sicher nicht, cb(null,Fehlertext) = unklar, also nichts überschreiben
+  var nr=++NAT_NR,uhr=setTimeout(function(){fertig(null,'Die Datei '+datei+'.sqlite konnte nicht rechtzeitig gelesen werden.');},20000);
+  function fertig(b,f){if(!NAT_LADEN[nr])return;delete NAT_LADEN[nr];clearTimeout(uhr);cb(b,f);}
+  NAT_LADEN[nr]=fertig;nativePost({typ:'db-load',nr:nr,datei:datei});
+}
+function natGeladen(m){
+  var f=NAT_LADEN[m.nr],s,b,i;if(!f)return;
+  if(m.fehler){f(null,m.fehler);return;}
+  if(!m.found){f(null);return;}
+  try{s=atob(m.b64);b=new Uint8Array(s.length);for(i=0;i<s.length;i++)b[i]=s.charCodeAt(i);}catch(e){f(null,'Die Datei wurde unvollständig gelesen.');return;}
+  f(b);
+}
+function natGesperrt(text){
+  if(BOOT_NEU)try{localStorage.setItem(KEY+'.dateiZuerst','1');}catch(e){}   // beim nächsten Start gilt weiter zuerst die Datei
+  NAT.err=text+' Die Datei im Programmordner wird nicht überschrieben.';updStatus();
+  alert('Achtung: '+text+'\n\nDie Datei '+SHOP.datei+'.sqlite bleibt unverändert. Neue Eingaben werden bis zum nächsten Start nur im Programm gespeichert.\n\nBitte das Kassenbuch schließen und neu öffnen. Kommt die Meldung wieder, die Datei nicht löschen, sondern Hilfe holen.');
+}
 function nativeSync(){
-  fetch(SHOP.datei+'.sqlite?t='+new Date().getTime(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer();}).then(function(b){
-    var bytes=new Uint8Array(b),ts=0;
-    try{var tmp=openDb(bytes),x=tmp.exec("SELECT wert FROM info WHERE schluessel='gespeichert_ms'");if(x.length)ts=+x[0].values[0][0]||0;tmp.close();}catch(e){ts=-1;}
+  natLaden(SHOP.datei,function(bytes,fehler){
+    if(fehler){natGesperrt(fehler);return;}
+    if(!bytes){NAT.bereit=true;writeNow(false);return;}
+    var ts=-1;
+    try{var tmp=openDb(bytes),x=tmp.exec("SELECT wert FROM info WHERE schluessel='gespeichert_ms'");ts=x.length?(+x[0].values[0][0]||0):0;tmp.close();}catch(e){ts=-1;}
+    if(ts<0){natGesperrt('Die Datenbank-Datei ist beschädigt oder keine Kassenbuch-Datenbank.');return;}
     NAT.bereit=true;
-    if(ts>0&&(BOOT_NEU||ts>(S._ts||0)+1000)){replaceDb(bytes,SHOP.datei+'.sqlite');toast('Datenbank-Datei '+SHOP.datei+'.sqlite aus dem Programmordner geladen.');}
+    var zuerst=false;try{zuerst=localStorage.getItem(KEY+'.dateiZuerst')==='1';localStorage.removeItem(KEY+'.dateiZuerst');}catch(e){}
+    if(BOOT_NEU||zuerst||ts>(S._ts||0)+1000){replaceDb(bytes,SHOP.datei+'.sqlite');toast('Datenbank-Datei '+SHOP.datei+'.sqlite aus dem Programmordner geladen.');}
     else writeNow(false);
-  },function(){NAT.bereit=true;writeNow(false);});
+  });
 }
 function fsInit(){
   snapshot();
@@ -2372,7 +2396,7 @@ function doExport(o){
 // Die App prüft bei jedem Öffnen und installiert von allein (siehe AUTO), sonst zeigt sie einen Hinweis. Beim Aktualisieren wird die Kassenbuch-Datei
 // selbst ersetzt (Chrome/Edge: einmal die Datei auswählen, danach automatisch); die alte Version wird vorher gesichert.
 // Die Daten bleiben unberührt – sie liegen in der Datenbank, nicht in der HTML-Datei.
-var APP_VERSION='2026.12.26';
+var APP_VERSION='2026.12.27';
 var UPDATE_URL_STANDARD='https://christiank303.github.io/kassenbuch-updates/';          // feste Standard-Adresse (kann im Bedienfeld überschrieben werden)
 var UPD={m:null,base:'',err:'',checked:0,busy:false};
 function updUrl(){var u='';try{u=localStorage.getItem('kassenbuch.update.url')||'';}catch(e){}return u||UPDATE_URL_STANDARD;}

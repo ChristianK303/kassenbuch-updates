@@ -1,6 +1,6 @@
 {
- "version": "2026.12.26",
- "neu": "Datenschutz und Finanzamt: Schrift ohne Abruf bei Google, Warnung bei Kasse im Minus. Steuer-Version: vollständiges Änderungsprotokoll mit Bearbeiter, Erkennung von Änderungen außerhalb des Programms, Prüfwerte für den Steuerberater, Bar-Ausgaben nur mit Beleg. Bitte alle Geräte zugleich aktualisieren.",
+ "version": "2026.12.27",
+ "neu": "Wichtige Korrektur: Das Windows-Programm liest die Datenbank-Datei beim Start wieder ein und überschreibt sie nicht mehr. Ist die Datei nicht lesbar, bleibt sie unverändert und es erscheint eine Warnung.",
  "dateien": {
   "schwabach": "Kassenbuch_WebApp_Schwabach.html",
   "nuernberg": "Kassenbuch_WebApp_Nuernberg.html",
@@ -8,10 +8,10 @@
   "nuernberg-stb": "Kassenbuch_WebApp_Nuernberg_Steuer.html"
  },
  "sha256": {
-  "schwabach": "4755b91a661096541441235b8a4d5d03a637ce2e55a14ba2c9693f33a787430b",
-  "nuernberg": "d43f6ec199a27d77931a8a63d65c65afacba79aeecf51ca0fa11fad396ac6e8c",
-  "schwabach-stb": "6c6e30e06f1aafb76a62cfaedb509dbb0314b46872f8f766244bc010cab29d65",
-  "nuernberg-stb": "2b2ca36b715309eb03ad988db9cf9033c7af78af33768c6efdbb035bcc229868"
+  "schwabach": "7d2b2c2a9995be58094d85516c3ccadad612c1fc5e555488148226871e4eb21b",
+  "nuernberg": "17d627f0c230047406c821d03dad26a8877862ff059a49c0c51645fa4d8a4837",
+  "schwabach-stb": "68481d99fcb57d2867e093ddc53551bf15a402985c88e9cc461fbb03603025a4",
+  "nuernberg-stb": "9aa6d962e75cc0a590eee19823f5ae59b209918f98536342b7593f1817c6eb36"
  },
  "programme_dateien": {
   "schwabach": "programme/Kassenbuch-Schwabach.exe",
@@ -20,9 +20,9 @@
   "nuernberg-stb": "programme/Kassenbuch-Nürnberg-Steuer.exe"
  },
  "programme_sha256": {
-  "schwabach": "7c1949e215e657870e711cc3462c652e9da91de8c7c0e867ed9f32512813ebf0",
-  "nuernberg": "73368c723e474633e9da9be91ea1405f4330346acaf18a120aa7fec995fceb88",
-  "schwabach-stb": "f46df4e18d09bd61d8877e6cf714939f6902c1c269692a240968eca3fbc7f022",
-  "nuernberg-stb": "b0b88d1c04f8bb7ec3c315987d6665f95a5c8b07b730d46c0d8ea7aed280f589"
+  "schwabach": "0f2458b5252f65dbf45685b9b586c8660d0d3996150ae2f0eb56045c372afca7",
+  "nuernberg": "96ab15e911623c405ca5d09401eb2f4995137ba48c25293c99a290bf3c893e9f",
+  "schwabach-stb": "d45ae2fbcac9e2a281bd09d14c1217e3eab4a8951b46134fbc2efff7ed877ea7",
+  "nuernberg-stb": "68856bb302093399f31daf9ee03679093f3be7b7b652d5725b2b38b5c0afb4a0"
  }
 }
