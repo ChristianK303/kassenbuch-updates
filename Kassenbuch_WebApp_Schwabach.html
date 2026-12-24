@@ -2867,10 +2867,18 @@ function doExport(o){
 // Die App prüft bei jedem Öffnen und installiert von allein (siehe AUTO), sonst zeigt sie einen Hinweis. Beim Aktualisieren wird die Kassenbuch-Datei
 // selbst ersetzt (Chrome/Edge: einmal die Datei auswählen, danach automatisch); die alte Version wird vorher gesichert.
 // Die Daten bleiben unberührt – sie liegen in der Datenbank, nicht in der HTML-Datei.
-var APP_VERSION='2026.12.28';
-var UPDATE_URL_STANDARD='https://christiank303.github.io/kassenbuch-updates/';          // feste Standard-Adresse (kann im Bedienfeld überschrieben werden)
+var APP_VERSION='2026.12.29';
+var UPDATE_URL_ALT='https://christiank303.github.io/kassenbuch-updates/';   // bis 2026.12.28; nur noch Rückfall, wenn die neue Adresse nicht antwortet
+var UPDATE_URL_STANDARD='https://technik-kastl.de/kb-fM5l9zCFYhW1GyU_V78TQfmkbTtToK_L/';          // feste Standard-Adresse (kann im Bedienfeld überschrieben werden)
 var UPD={m:null,base:'',err:'',checked:0,busy:false};
-function updUrl(){var u='';try{u=localStorage.getItem('kassenbuch.update.url')||'';}catch(e){}return u||UPDATE_URL_STANDARD;}
+function updUrl(){var u='';try{u=localStorage.getItem('kassenbuch.update.url')||'';}catch(e){}return !u||u.replace(/\/*(update\.json)?\/*$/i,'')===UPDATE_URL_ALT.replace(/\/$/,'')?UPDATE_URL_STANDARD:u;}
+function ladeAngebot(u){
+  var mu=manifestUrl(u);
+  return fetch(mu.m+(mu.m.indexOf('?')<0?'?':'&')+'t='+new Date().getTime(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(m){
+    if(!m||!m.version||!m.dateien||!m.dateien[SHOP.id])throw new Error('In update.json fehlt eine Version für „'+SHOP.id+'“.');
+    return {m:m,base:mu.base};
+  });
+}
 function vcmp(a,b){
   a=String(a||'0').split(/[.\-]/);b=String(b||'0').split(/[.\-]/);
   for(var i=0;i<Math.max(a.length,b.length);i++){var x=parseInt(a[i]||'0',10),y=parseInt(b[i]||'0',10);if(x!==y)return x>y?1:-1;}
@@ -2887,11 +2895,12 @@ function checkUpdate(manual){
   if(!u){if(manual)alert('Es ist noch keine Update-Adresse eingetragen.\nBitte unter „Datenbank & Sicherung“ → „Updates“ die Internetadresse eintragen.');return;}
   if(!/^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)[:\/])/i.test(u)){UPD.err='Die Update-Adresse muss mit https:// beginnen.';if(manual)alert(UPD.err);updPanelRefresh();return;}
   if(!window.fetch){if(manual)alert('Dieser Browser kann keine Updates laden.');return;}
-  var mu=manifestUrl(u);
-  fetch(mu.m+(mu.m.indexOf('?')<0?'?':'&')+'t='+new Date().getTime(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}).then(function(m){
-    UPD.m=m;UPD.base=mu.base;UPD.err='';UPD.checked=new Date().getTime();
+  ladeAngebot(u).catch(function(e){
+    if(u!==UPDATE_URL_STANDARD)throw e;
+    return ladeAngebot(UPDATE_URL_ALT).catch(function(){throw e;});
+  }).then(function(a){
+    var m=a.m;UPD.m=m;UPD.base=a.base;UPD.err='';UPD.checked=new Date().getTime();
     try{localStorage.setItem('kassenbuch.update.checked',String(UPD.checked));}catch(e){}
-    if(!m||!m.version||!m.dateien||!m.dateien[SHOP.id])throw new Error('In update.json fehlt eine Version für „'+SHOP.id+'“.');
     var webNew=vcmp(m.version,APP_VERSION)>0,exeNew=NATIVE&&m.programme_dateien&&m.programme_sha256&&m.programme_dateien[SHOP.id]&&vcmp(m.version,nativeExeVer())>0;
     if(webNew||exeNew)(manual?Promise.resolve(false):autoUpdate()).then(function(ok){if(!ok)showUpdBanner(m);});
     else if(manual)toast('Das Kassenbuch ist aktuell (Version '+APP_VERSION+').');
@@ -3073,7 +3082,7 @@ function restorePrevVersion(){
 function updPanelHtml(){
   var u=updUrl(),st;
   var installed=NATIVE?nativeExeVer():APP_VERSION,available=UPD.m&&(vcmp(UPD.m.version,APP_VERSION)>0||(NATIVE&&UPD.m.programme_dateien&&UPD.m.programme_dateien[SHOP.id]&&vcmp(UPD.m.version,nativeExeVer())>0));
-  if(!u)st='<span class="pill off">Keine Adresse</span> Trage die Internetadresse ein, unter der die neuen Versionen liegen (z. B. GitHub Pages).';
+  if(!u)st='<span class="pill off">Keine Adresse</span> Trage die Internetadresse ein, unter der die neuen Versionen liegen.';
   else if(UPD.err)st='<span class="pill warn">Fehler</span> '+esc(UPD.err);
   else if(available)st='<span class="pill warn">Update verfügbar</span> Version <b>'+esc(UPD.m.version)+'</b>'+(UPD.m.neu?' – '+esc(UPD.m.neu):'')+' <button class="btn green" id="pUpdGo">Jetzt aktualisieren</button>';
   else if(UPD.m)st='<span class="pill on">Aktuell</span> Keine neuere Version vorhanden.';
