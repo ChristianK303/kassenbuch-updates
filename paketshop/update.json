@@ -1,21 +1,21 @@
 {
-  "version": "1.7.2",
+  "version": "1.7.3",
   "programme": {
     "schwabach-amd64": {
       "datei": "Paketshop-Schwabach.exe",
-      "sha256": "4fc600cec45cd97b0c31e8072fc9efb48b7244dc3279d99d21aac40401bac8a4"
+      "sha256": "820d6d5b0a35acbf419ff3bedee75db7f9a32c3518d1c0c7cc18540c435a88bc"
     },
     "schwabach-386": {
       "datei": "Paketshop-Schwabach-32bit.exe",
-      "sha256": "4fc600cec45cd97b0c31e8072fc9efb48b7244dc3279d99d21aac40401bac8a4"
+      "sha256": "820d6d5b0a35acbf419ff3bedee75db7f9a32c3518d1c0c7cc18540c435a88bc"
     },
     "nuernberg-amd64": {
       "datei": "Paketshop-Nuernberg.exe",
-      "sha256": "6b29911f0a8ae79bb9bf87a2578adc010bd3ed62c90452457f3a939bf4a883d8"
+      "sha256": "eaec482b554501c9af173d7a0c0bd6589d8853677ec7521105f989cebed12892"
     },
     "nuernberg-386": {
       "datei": "Paketshop-Nuernberg-32bit.exe",
-      "sha256": "6b29911f0a8ae79bb9bf87a2578adc010bd3ed62c90452457f3a939bf4a883d8"
+      "sha256": "eaec482b554501c9af173d7a0c0bd6589d8853677ec7521105f989cebed12892"
     }
   }
 }
